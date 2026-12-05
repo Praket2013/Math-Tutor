@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d17">
+    <title>Math Tutor</title>
+
+    <link rel="stylesheet" href="style.css?v=6">
+    <script defer src="script.js?v=6"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <nav class="primary-nav" aria-label="Main navigation">
+            <button id="practice" class="navobject" type="button">Practice quiz</button>
+            <button id="test" class="navobject" type="button">Take A Test</button>
+            <button id="progress" class="navobject" type="button">My Progress</button>
+        </nav>
+        <button id="settings" class="settings-button" type="button" aria-label="Settings">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"></path>
+                <path d="m19.4 15 .05.03a1.8 1.8 0 0 1-1.8 3.12l-.05-.03a1.8 1.8 0 0 0-2.7 1.56V19.8a1.8 1.8 0 0 1-3.6 0v-.06a1.8 1.8 0 0 0-2.7-1.56l-.05.03a1.8 1.8 0 1 1-1.8-3.12l.05-.03a1.8 1.8 0 0 0 0-3.12l-.05-.03a1.8 1.8 0 1 1 1.8-3.12l.05.03a1.8 1.8 0 0 0 2.7-1.56V7.2a1.8 1.8 0 0 1 3.6 0v.06a1.8 1.8 0 0 0 2.7 1.56l.05-.03a1.8 1.8 0 1 1 1.8 3.12l-.05.03a1.8 1.8 0 0 0 0 3.12Z"></path>
+            </svg>
+            <span>Settings</span>
+        </button>
+    </header>
+
+    <main class="container">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">AI powered</p>
+                <h1>Math Tutor</h1>
+                <p class="intro">A personal tutor that helps you learn math.</p>
+            </div>
+            <span id="service-status" class="ai-badge is-offline" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="service-status-label">Checking status...</span>
+            </span>
+        </header>
+
+        <section class="practice-controls" aria-label="Question settings">
+            <div class="field-group">
+                <label for="level">Difficulty</label>
+                <select id="level">
+                    <option value="">All Levels</option>
+                    <option>Level 1</option>
+                    <option>Level 2</option>
+                    <option>Level 3</option>
+                    <option>Level 4</option>
+                    <option>Level 5</option>
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label for="subject">Subject</label>
+                <select id="subject">
+                    <option value="">All Subjects</option>
+                </select>
+            </div>
+
+            <div class="start-action">
+                <button id="start-question" type="button">Start Question</button>
+                <span id="question-loading" class="question-loading" aria-live="polite" aria-busy="false" hidden>
+                    <span class="feedback-spinner" aria-hidden="true"></span>
+                    <span>Loading question...</span>
+                </span>
+            </div>
+        </section>
+
+        <section class="content-card question-card" aria-labelledby="question-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">UP NEXT</p>
+                    <h2 id="question-title">Question</h2>
+                </div>
+                <span class="question-mark" aria-hidden="true">?</span>
+            </div>
+            <p id="problem">Press Start Question to begin.</p>
+        </section>
+
+        <section class="content-card answer-card" aria-labelledby="answer-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR TURN</p>
+                    <h2 id="answer-title">Your Answer</h2>
+                </div>
+            </div>
+
+            <textarea id="answer" placeholder="Enter your answer here..."></textarea>
+
+            <div class="answer-actions">
+                <button id="submit-answer" type="button">Submit Answer</button>
+                <button id="next-question" class="secondary-button" type="button">Next Question</button>
+            </div>
+
+            <div id="feedback" aria-live="polite" aria-busy="false">
+                <span id="feedback-spinner" class="feedback-spinner" aria-hidden="true" hidden></span>
+                <span id="feedback-message">Feedback will appear here.</span>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
