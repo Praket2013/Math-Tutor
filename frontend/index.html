@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#090d17">
     <title>Math Tutor</title>
 
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=8">
     <script defer src="script.js?v=6"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
@@ -76,7 +76,17 @@
                     <p class="eyebrow">UP NEXT</p>
                     <h2 id="question-title">Question</h2>
                 </div>
-                <span class="question-mark" aria-hidden="true">?</span>
+                <div class="question-help">
+                    <button
+                        class="question-mark"
+                        type="button"
+                        aria-label="Question help"
+                        aria-describedby="question-help-tooltip"
+                    >?</button>
+                    <span id="question-help-tooltip" class="question-tooltip" role="tooltip">
+                        Start the question by clicking the "Start Question" button. Once the question is displayed, type your answer in the text area below and click "Submit Answer". You can then proceed to the next question by clicking "Next Question". The local AI model(Gemma 4 E2B) will provide feedback on your answer. You can also change the difficulty level and subject of the questions using the dropdown menus above.
+                    </span>
+                </div>
             </div>
             <p id="problem">Press Start Question to begin.</p>
         </section>
