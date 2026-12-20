@@ -69,6 +69,11 @@
         return values;
     }
 
-    window.MathTutorAppearance = { load, apply, save };
+    window.MathTutorAppearance = {
+        load,
+        defaults: () => ({ ...DEFAULTS }),
+        apply,
+        save
+    };
     apply(load());
 })();

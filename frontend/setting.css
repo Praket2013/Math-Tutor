@@ -25,3 +25,22 @@
 .navobject {
     text-decoration: none;
 }
+
+#resetSettings {
+    font:inherit;
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, transform 0.18s ease;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--accent-text);
+    background: var(--accent);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+#resetSettings:hover{
+    background: #a4b9ff;
+    transform: translateY(-1px);
+}
