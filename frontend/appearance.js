@@ -8,7 +8,15 @@
     };
     const FONT_FAMILIES = {
         "plus-jakarta-sans": "Plus Jakarta Sans",
-        "open-dyslexic": "OpenDyslexic"
+        "open-dyslexic": "OpenDyslexic",
+        "open-dyslexic-alta": "OpenDyslexic Alta",
+        "open-dyslexic-mono": "OpenDyslexic Mono",
+        calibri: "Calibri",
+        helvetica: "Helvetica",
+        "helvetica-compressed": "Helvetica Compressed",
+        "helvetica-rounded": "Helvetica Rounded",
+        arial: "Arial",
+        "times-new-roman": "Times New Roman"
     };
 
     function normalize(settings) {

@@ -1,8 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("fonts/plusJakartaSans/PlusJakartaSans-VariableFont_wght.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("fonts/plusJakartaSans/PlusJakartaSans-Italic-VariableFont_wght.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 200 800;
+    font-display: swap;
+}
 
 @font-face {
     font-family: "OpenDyslexic";
-    src: url("fonts/open_dyslexic/OpenDyslexic-Regular.otf") format("opentype");
+    src: url("fonts/openDyslexic/OpenDyslexic-Regular.otf") format("opentype");
     font-style: normal;
     font-weight: 400;
     font-display: swap;
@@ -10,7 +24,7 @@
 
 @font-face {
     font-family: "OpenDyslexic";
-    src: url("fonts/open_dyslexic/OpenDyslexic-Bold.otf") format("opentype");
+    src: url("fonts/openDyslexic/OpenDyslexic-Bold.otf") format("opentype");
     font-style: normal;
     font-weight: 700;
     font-display: swap;
@@ -18,7 +32,7 @@
 
 @font-face {
     font-family: "OpenDyslexic";
-    src: url("fonts/open_dyslexic/OpenDyslexic-Italic.otf") format("opentype");
+    src: url("fonts/openDyslexic/OpenDyslexic-Italic.otf") format("opentype");
     font-style: italic;
     font-weight: 400;
     font-display: swap;
@@ -26,9 +40,169 @@
 
 @font-face {
     font-family: "OpenDyslexic";
-    src: url("fonts/open_dyslexic/OpenDyslexic-BoldItalic.otf") format("opentype");
+    src: url("fonts/openDyslexic/OpenDyslexic-BoldItalic.otf") format("opentype");
     font-style: italic;
     font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic Alta";
+    src: url("fonts/openDyslexic/OpenDyslexicAlta-Regular.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic Alta";
+    src: url("fonts/openDyslexic/OpenDyslexicAlta-Bold.otf") format("opentype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic Alta";
+    src: url("fonts/openDyslexic/OpenDyslexicAlta-Italic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic Alta";
+    src: url("fonts/openDyslexic/OpenDyslexicAlta-BoldItalic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic Mono";
+    src: url("fonts/openDyslexic/OpenDyslexicMono-Regular.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/Calibri-Light-Font.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/calibrib.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/calibrii.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/calibriz.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/calibril.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Calibri";
+    src: url("fonts/calibri/calibrili.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica";
+    src: url("fonts/helvetica/Helvetica.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica";
+    src: url("fonts/helvetica/Helvetica-Bold.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica";
+    src: url("fonts/helvetica/Helvetica-Oblique.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica";
+    src: url("fonts/helvetica/Helvetica-BoldOblique.ttf") format("truetype");
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica";
+    src: url("fonts/helvetica/helvetica-light-587ebe5a59211.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica Compressed";
+    src: url("fonts/helvetica/helvetica-compressed-5871d14b6903a.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Helvetica Rounded";
+    src: url("fonts/helvetica/helvetica-rounded-bold-5871d05ead8de.otf") format("opentype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Arial";
+    src: url("fonts/arial/Arial%20Regular.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Times New Roman";
+    src: url("fonts/timesNewRoman/times.ttf") format("truetype");
+    font-style: normal;
+    font-weight: 400;
     font-display: swap;
 }
 
