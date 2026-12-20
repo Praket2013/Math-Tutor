@@ -65,7 +65,6 @@ body {
     padding: 28px clamp(18px, 5vw, 64px) 64px;
     color: var(--text);
     background:
-        radial-gradient(ellipse at 50% -18%, rgba(77, 105, 190, 0.2), transparent 48%),
         var(--background);
 }
 
@@ -121,6 +120,7 @@ textarea:focus-visible {
     background: transparent;
     font-size: 0.9rem;
     font-weight: 600;
+    text-decoration: none;
 }
 
 .navobject:hover {
