@@ -13,6 +13,8 @@ _RENDER_TIMEOUT = 20
 _ASY_BLOCK = re.compile(r"\[asy\](.*?)\[/asy\]", re.IGNORECASE | re.DOTALL)
 _SIZE_COMMAND = re.compile(r"\bsize\s*\(")
 _GRAPH_IMPORT = re.compile(r"\bimport\s+graph\s*;", re.IGNORECASE)
+_MATH_IMPORT = re.compile(r"\bimport\s+math\s*;", re.IGNORECASE)
+_TRIGMACROS_IMPORT = re.compile(r"\bimport\s+TrigMacros\s*;", re.IGNORECASE)
 _OLYMPIAD_IMPORT = re.compile(r"\bimport\s+olympiad\s*;", re.IGNORECASE)
 _ASY_MODULES = Path(__file__).with_name("asymptote_modules")
 
@@ -22,6 +24,7 @@ class AsymptoteRenderError(RuntimeError):
 
 
 def _find_asymptote():
+    # Prefer an explicit executable path, then the common Windows install, then PATH.
     configured_path = os.environ.get("ASYMPTOTE_PATH")
     if configured_path and Path(configured_path).is_file():
         return Path(configured_path)
@@ -43,6 +46,7 @@ def _find_asymptote():
 
 @lru_cache(maxsize=64)
 def render_asymptote(source):
+    # Cache identical diagram sources because rendering invokes an external process.
     if len(source) > _MAX_SOURCE_SIZE:
         raise AsymptoteRenderError("The diagram source is too large to render.")
 
@@ -55,11 +59,16 @@ def render_asymptote(source):
     with tempfile.TemporaryDirectory(prefix="math-tutor-asy-") as directory:
         source_path = Path(directory) / "diagram.asy"
         output_path = Path(directory) / "diagram.svg"
-        olympiad_module = _ASY_MODULES / "olympiad.asy"
-        if olympiad_module.is_file():
-            shutil.copy2(olympiad_module, directory)
-        if re.search(r"\bCircle\s*\(", source) and not _GRAPH_IMPORT.search(source):
+        # Render in an isolated folder and copy helper modules so imports stay local.
+        if _ASY_MODULES.is_dir():
+            for module in _ASY_MODULES.glob("*.asy"):
+                shutil.copy2(module, directory)
+
+        # Add standard imports and a default canvas only when the question omitted them.
+        if re.search(r"\b(?:Arc|Circle)\s*\(", source) and not _GRAPH_IMPORT.search(source):
             source = "import graph;\n" + source
+        if _TRIGMACROS_IMPORT.search(source) and not _MATH_IMPORT.search(source):
+            source = "import math;\n" + source
         if not _OLYMPIAD_IMPORT.search(source):
             source = "import olympiad;\n" + source
         if not _SIZE_COMMAND.search(source):
@@ -67,6 +76,7 @@ def render_asymptote(source):
         source_path.write_text(source, encoding="utf-8")
 
         try:
+            # Safe mode and a timeout limit what a question can do and how long it can run.
             result = subprocess.run(
                 [
                     str(executable),
@@ -92,6 +102,7 @@ def render_asymptote(source):
             ) from error
 
         if result.returncode != 0 or not output_path.is_file():
+            # Keep diagnostics useful without returning arbitrarily long compiler output.
             details = result.stderr.strip() or result.stdout.strip()
             if details:
                 details = details.splitlines()[-1][:300]
@@ -113,6 +124,7 @@ def render_problem(problem):
     segments = []
     position = 0
 
+    # Split around Asymptote blocks so the frontend can preserve text/diagram order.
     for match in _ASY_BLOCK.finditer(problem):
         if match.start() > position:
             segments.append({

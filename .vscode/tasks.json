@@ -1,0 +1,28 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        // Start the local API server when this workspace opens.
+        {
+            "label": "Start Math Tutor backend",
+            "type": "process",
+            "command": "python",
+            "args": [
+                "-m",
+                "uvicorn",
+                "main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8000"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}\\backend"
+            },
+            "isBackground": true,
+            "problemMatcher": [],
+            "runOptions": {
+                "runOn": "folderOpen"
+            }
+        }
+    ]
+}

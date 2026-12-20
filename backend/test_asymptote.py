@@ -32,6 +32,7 @@ class RenderProblemTests(unittest.TestCase):
             [{"type": "text", "text": problem}]
         )
 
+    # These integration cases invoke the installed compiler and bundled helper modules.
     @unittest.skipUnless(
         shutil.which("asy")
         or (
@@ -46,7 +47,52 @@ class RenderProblemTests(unittest.TestCase):
             "draw(Circle((0,0),1)); "
             "draw(rightanglemark((1,0),(0,0),(0,1))); "
             "add(pathticks((0,0)--(2,0), 2)); "
-            "MarkAngle((1,0),(0,0),(0,1));"
+            "MarkAngle((1,0),(0,0),(0,1)); "
+            "draw(Arc((0,0),1,0,90)); "
+            "draw(Arc((0,0),(1,0),(0,1)));"
+        )
+
+        self.assertIn("<svg", svg.lower())
+        self.assertIn("<path", svg.lower())
+
+    @unittest.skipUnless(
+        shutil.which("asy")
+        or (
+            os.environ.get("LOCALAPPDATA")
+            and (Path(os.environ["LOCALAPPDATA"]) / "Cygwin" / "bin" / "asy.exe").is_file()
+        ),
+        "Asymptote is not installed"
+    )
+    def test_renders_diagram_using_trigmacros_module(self):
+        svg = render_asymptote(
+            "import TrigMacros; "
+            "size(200); "
+            "real f(real x) { return csc(x); } "
+            "draw(graph(f,-pi,-0.1)); "
+            "trig_axes(-pi,pi,-3,3,pi/2,1); "
+            "rm_trig_labels(-2,2,1);"
+        )
+
+        self.assertIn("<svg", svg.lower())
+        self.assertIn("<path", svg.lower())
+
+    @unittest.skipUnless(
+        shutil.which("asy")
+        or (
+            os.environ.get("LOCALAPPDATA")
+            and (Path(os.environ["LOCALAPPDATA"]) / "Cygwin" / "bin" / "asy.exe").is_file()
+        ),
+        "Asymptote is not installed"
+    )
+    def test_renders_diagram_using_cse5_module(self):
+        svg = render_asymptote(
+            "import cse5; "
+            "size(100); "
+            "add(grid(2,2)); "
+            "D((0,0)--(2,2)); "
+            "pair P=MP(\"P\",(1,1),NE); "
+            "pair Q=MP(\"Q\",(0,0),SW); "
+            "dot(IP(P--Q,(0,1)--(1,0)));"
         )
 
         self.assertIn("<svg", svg.lower())

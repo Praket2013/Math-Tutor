@@ -5,14 +5,23 @@ window.MathJax = {
         processEscapes: true
     },
     startup: {
+        // Dynamic problem and feedback content is typeset explicitly after insertion.
         typeset: false
     }
 };
 
-const API = (window.location.protocol === "file:"
-    || window.location.port === "5500")
-    ? "http://127.0.0.1:8000"
-    : "";
+// A file:// page cannot make same-origin API requests, so send it to the local app server.
+if (window.location.protocol === "file:") {
+    window.location.replace("http://127.0.0.1:8000/");
+}
+
+// Use relative API URLs on the FastAPI origin; other local frontends target port 8000.
+const isLocalFrontend = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API = window.location.port === "8000"
+    ? ""
+    : isLocalFrontend
+        ? "http://127.0.0.1:8000"
+        : "";
 
 let sessionId = null;
 let questionDiagramUrls = [];
@@ -44,29 +53,45 @@ async function updateServiceStatus() {
         } else {
             setServiceStatus(false, "Site unavailable");
         }
+        return Boolean(status.website_available);
     } catch (error) {
+        // The badge reports connectivity; connectToBackend retries during startup.
         setServiceStatus(false, "Site unavailable");
+        return false;
     }
 }
 
 async function loadSubjects() {
-    try {
-        const response = await fetch(API + "/api/subjects");
-        if (!response.ok) {
-            throw new Error("Could not load subjects.");
+    const response = await fetch(API + "/api/subjects");
+    if (!response.ok) {
+        throw new Error("Could not load subjects.");
+    }
+
+    const subjects = await response.json();
+    const select = document.getElementById("subject");
+
+    subjects.forEach(subject => {
+        const option = document.createElement("option");
+        option.value = subject;
+        option.textContent = subject;
+        select.appendChild(option);
+    });
+}
+
+async function connectToBackend() {
+        // Heartbeeat like how if your wifi turns off your webpage turns off except with the backend.
+    while (true) {
+        if (await updateServiceStatus()) {
+            try {
+                await loadSubjects();
+                return;
+            } catch (error) {
+                console.error("Could not connect to the math tutor backend.", error);
+                setServiceStatus(false, "Reconnecting...");
+            }
         }
 
-        const subjects = await response.json();
-        const select = document.getElementById("subject");
-
-        subjects.forEach(subject => {
-            const option = document.createElement("option");
-            option.value = subject;
-            option.textContent = subject;
-            select.appendChild(option);
-        });
-    } catch (error) {
-        alert("Could not connect to the math tutor backend.");
+        await new Promise(resolve => window.setTimeout(resolve, 3000));
     }
 }
 
@@ -77,6 +102,7 @@ async function typesetMath(element) {
     }
 
     try {
+        // Wait for MathJax initialization before typesetting newly added DOM content.
         await window.MathJax.startup.promise;
         await window.MathJax.typesetPromise([element]);
     } catch (error) {
@@ -102,10 +128,12 @@ async function renderProblem(data) {
         window.MathJax.typesetClear([problem]);
     }
 
+    // Release diagram blob URLs from the previous question before creating new ones.
     questionDiagramUrls.forEach(url => URL.revokeObjectURL(url));
     questionDiagramUrls = [];
     problem.replaceChildren();
 
+    // Older API responses may contain plain text instead of typed text/diagram segments.
     const segments = data.problem_segments || [
         { type: "text", text: data.problem }
     ];
@@ -153,6 +181,7 @@ async function getQuestion() {
     });
 
     try {
+        // Let the browser paint the loading state before waiting on a potentially slow API call.
         await new Promise(resolve => {
             requestAnimationFrame(() => requestAnimationFrame(resolve));
         });
@@ -199,6 +228,7 @@ async function submitAnswer() {
     submitButton.textContent = "Checking...";
 
     try {
+        // checking it becuase this is the easiest way :)
         setFeedback(
             "Checking your answer with the local tutor. This may take a few seconds."
         );
@@ -261,6 +291,6 @@ document.getElementById("start-question").addEventListener("click", getQuestion)
 document.getElementById("submit-answer").addEventListener("click", submitAnswer);
 document.getElementById("next-question").addEventListener("click", getQuestion);
 
-loadSubjects();
-updateServiceStatus();
+connectToBackend();
+// Refresh the badge independently of the one-time startup subject load.
 window.setInterval(updateServiceStatus, 15000);

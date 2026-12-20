@@ -4,6 +4,7 @@ import re
 
 DATASET_NAME = "qwedsacf/competition_math"
 
+# Load once at import time so question requests can filter the in-memory dataset.
 print("Loading math dataset...")
 
 dataset = load_dataset(
@@ -16,8 +17,9 @@ print(f"Loaded {len(dataset)} questions!")
 
 def extract_answer(solution):
     """
-    Extract the final answer from the
-    last \\boxed{...} in the solution.
+    Extract the final answer from the last \\boxed{...} in the solution.
+
+    Counting nested braces lets boxed answers contain LaTeX groups of their own.
     """
 
     matches = list(re.finditer(r"\\boxed\s*\{", solution))
@@ -41,9 +43,9 @@ def extract_answer(solution):
 
 
 def get_question(level=None, subject=None):
-
     candidates = []
 
+    # Apply both optional filters before choosing so each returned question matches them.
     for item in dataset:
 
         if level and item["level"] != level:
@@ -69,8 +71,10 @@ def get_question(level=None, subject=None):
 
 
 def get_subjects():
+    # Deduplicate dataset labels and sort them for a stable dropdown order.
     return sorted(set(dataset["type"]))
 
 
 def get_levels():
+    # Keep difficulty options stable regardless of dataset row order.
     return sorted(set(dataset["level"]))

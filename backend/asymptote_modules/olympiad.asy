@@ -1,3 +1,4 @@
+// Draw a small three-segment right-angle marker at the shared vertex.
 path rightanglemark(pair first, pair vertex, pair last, real s=8)
 {
     real size = 0.03 * s;
@@ -6,6 +7,7 @@ path rightanglemark(pair first, pair vertex, pair last, real s=8)
     return firstSide--(firstSide + lastSide - vertex)--lastSide;
 }
 
+// Place evenly spaced tick marks along a path using distances measured by arc length.
 picture pathticks(path target, int count=1, real position=0.5,
                   real spacing=6, real s=8, pen p=currentpen)
 {
@@ -30,6 +32,7 @@ picture pathticks(path target, int count=1, real position=0.5,
     return marks;
 }
 
+// Mark the smaller angle between two rays, adding concentric arcs for multiple marks.
 void MarkAngle(pair first, pair vertex, pair last, int count=1,
                pen markPen=currentpen)
 {

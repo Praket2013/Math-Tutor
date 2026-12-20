@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
+    /* Shared theme tokens keep contrast and component colors consistent across the page. */
     color-scheme: dark;
     font-family: 'Plus Jakarta Sans', Arial, sans-serif;
     color: #eef2ff;
@@ -491,6 +492,7 @@ textarea::placeholder {
 }
 
 @media (max-width: 720px) {
+    /* At tablet widths, use two control columns and reduce the page's outer padding. */
     body {
         padding: 18px 14px 36px;
     }
@@ -535,6 +537,7 @@ textarea::placeholder {
 }
 
 @media (max-width: 480px) {
+    /* On narrow phones, use single-column controls and compact navigation. */
     .topbar {
         align-items: center;
     }
@@ -583,6 +586,7 @@ textarea::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    /* Respect users who ask the operating system to minimize animation. */
     *,
     *::before,
     *::after {

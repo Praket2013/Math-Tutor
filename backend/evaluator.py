@@ -42,6 +42,7 @@ _LARGE_NUMBER_WORDS = {
     "billion": 1_000_000_000,
     "trillion": 1_000_000_000_000
 }
+# This guard replaces model text that could undermine the deterministic grading result.
 _INCORRECT_ANSWER_AFFIRMATION = re.compile(
     r"\b(?:your|the student's|student's)\s+(?:final\s+)?answer\s+"
     r"(?:is|was|seems|looks|appears to be)\s+"
@@ -61,6 +62,7 @@ _SAFE_INCORRECT_EXPLANATION = (
 
 
 def _parse_integer_words(words):
+    # Build each number in groups, rejecting word orders that are not valid cardinals.
     total = 0
     current = 0
     previous_word = None
@@ -117,6 +119,7 @@ def _parse_integer_words(words):
 
 
 def _number_words_to_digits(answer):
+    """Convert supported English number words to digits, or return None if unsupported."""
     text = re.sub(r"[.,!?]+$", "", answer.strip().lower())
     text = re.sub(r"[-\u2010-\u2015]", " ", text)
     if not re.fullmatch(r"[a-z]+(?:\s+[a-z]+)*", text):
@@ -142,6 +145,7 @@ def _number_words_to_digits(answer):
         if integer_part is None:
             return None
 
+        # Decimal words represent individual digits ("point two five" -> .25).
         digits = []
         for word in decimal_words:
             value = _SMALL_NUMBER_WORDS.get(word)
@@ -157,6 +161,7 @@ def _number_words_to_digits(answer):
 
 
 def normalize_answer(answer):
+    # Remove common presentation-only differences before parsing mathematical meaning.
     answer = answer.strip()
     boxed = re.fullmatch(r"\\boxed\{(.*)\}", answer, re.DOTALL)
     if boxed:
@@ -189,6 +194,7 @@ def _split_top_level(text, separator):
     depth = 0
     index = 0
 
+    # Track nested delimiters so separators inside fractions/tuples are not split apart.
     while index < len(text):
         char = text[index]
         if char in "([{":
@@ -211,6 +217,7 @@ def _outer_contents(text, left, right):
     if not (text.startswith(left) and text.endswith(right)):
         return None
 
+    # Accept a wrapper only when its matching close delimiter is the final character.
     depth = 0
     for index, char in enumerate(text):
         if char == left:
@@ -233,6 +240,7 @@ def _parse_interval(text):
 
     left = parse_latex(bounds[0])
     right = parse_latex(bounds[1])
+    # Interval() stores endpoint openness explicitly for later comparison.
     return Interval(
         left,
         right,
@@ -250,6 +258,7 @@ def _parse_matrix(text):
     if not match:
         raise ValueError("Invalid matrix")
 
+    # LaTeX uses \\ between rows and & between columns.
     rows = re.split(r"\\\\", match.group(2))
     values = [
         [parse_latex(cell) for cell in row.split("&")]
@@ -263,6 +272,7 @@ def _parse_matrix(text):
 def _parse_answer(answer, interval_context=False):
     answer = normalize_answer(answer)
 
+    # Parse unions before commas, since each union member may itself contain endpoints.
     union_parts = _split_top_level(answer, r"\cup")
     if len(union_parts) > 1:
         return Union(*[
@@ -300,6 +310,7 @@ def _parse_answer(answer, interval_context=False):
 
 
 def _equivalent(left, right):
+    # Preserve order for tuples and dimensions/endpoints for matrices and intervals.
     if isinstance(left, Tuple) and isinstance(right, Tuple):
         return len(left) == len(right) and all(
             _equivalent(left_item, right_item)
@@ -322,6 +333,7 @@ def _equivalent(left, right):
         )
 
     if isinstance(left, Union) and isinstance(right, Union):
+        # Set equality is checked by ensuring their symmetric difference is empty.
         return simplify(left.symmetric_difference(right)) == EmptySet
 
     return simplify(left - right) == 0
@@ -341,6 +353,7 @@ def check_answer(student_answer, correct_answer):
         student_expr = _parse_answer(student)
         correct_expr = _parse_answer(correct)
         return _equivalent(student_expr, correct_expr)
+    # Invalid student syntax is simply incorrect; unexpected non-parser errors still surface.
     except (TypeError, ValueError, SyntaxError):
         return False
     except Exception as error:
@@ -368,6 +381,7 @@ def generate_feedback(
     if not incorrect_explanation:
         raise ValueError("An explanation is required for an incorrect answer.")
 
+    # Prevent the language model from contradicting the answer check's verdict.
     if _INCORRECT_ANSWER_AFFIRMATION.search(incorrect_explanation):
         incorrect_explanation = _SAFE_INCORRECT_EXPLANATION
 

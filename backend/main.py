@@ -13,6 +13,7 @@ from uuid import uuid4
 from ollama import Client, ResponseError, chat
 from asymptote import AsymptoteRenderError, render_problem
 
+# The model explains incorrect work; the deterministic checker remains the source of correctness.
 context = """You are a concise math tutor. A deterministic answer checker has already marked the student's answer incorrect; this verdict is authoritative. Never say or imply that the student's answer is correct, right, valid, or equivalent. Compare it with the supplied correct answer and derivation, and explain a likely mistake in 1-3 sentences. The student provided only a final answer, so do not claim to know steps they did not show. If the exact mistake cannot be inferred, say so and suggest one useful thing to recheck."""
 
 from dataset import (
@@ -30,6 +31,7 @@ from evaluator import (
 app = FastAPI()
 logger = logging.getLogger(__name__)
 
+# Serve the frontend from the sibling directory while keeping API routes on this app.
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 OLLAMA_MODEL = "gemma4:e2b"
 
@@ -49,7 +51,7 @@ def frontend():
     return FileResponse(index_file)
 
 
-# Temporary question storage
+# Questions are kept in process memory; restarting the server clears active sessions.
 active_questions = {}
 
 
@@ -66,6 +68,7 @@ def subjects():
 @app.get("/api/health")
 def service_health():
     try:
+        # Report website and model readiness separately so the UI can show partial outages.
         models = Client(timeout=2.0).list().models
     except (HTTPError, ResponseError) as error:
         logger.warning("Ollama health check failed: %s", error)
@@ -104,12 +107,12 @@ def new_question(
 
     session_id = str(uuid4())
 
+    # Keep the solution server-side; clients receive only the prompt and session identifier.
     active_questions[session_id] = {
         **question,
         "answered": False
     }
 
-    # Do not send the solution or answer!
     return {
         "session_id": session_id,
         "problem": question["problem"],
@@ -121,7 +124,7 @@ def new_question(
 
 @app.post("/api/answer")
 def submit_answer(request: AnswerRequest):
-
+    # Resolve the session first to reject stale, unknown, or already-consumed requests.
     question = active_questions.get(
         request.session_id
     )
@@ -138,6 +141,7 @@ def submit_answer(request: AnswerRequest):
             detail="This question has already been answered."
         )
 
+    # The deterministic checker decides correctness; the model only explains wrong answers.
     correct = check_answer(
         request.answer,
         question["answer"]
@@ -180,6 +184,7 @@ def submit_answer(request: AnswerRequest):
         incorrect_explanation=incorrect_explanation
     )
 
+    # Mark the session only after feedback generation succeeds, allowing failed requests to retry.
     question["answered"] = True
 
     return feedback
