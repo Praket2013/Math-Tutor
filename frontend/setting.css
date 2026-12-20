@@ -1,0 +1,27 @@
+.settings-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-controls input[type="color"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 5px;
+    border: 1px solid #303d53;
+    border-radius: 10px;
+    background: #0c1422;
+    cursor: pointer;
+}
+
+.settings-note {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.settings-controls .settings-note {
+    margin-top: 2px;
+}
+
+.navobject {
+    text-decoration: none;
+}

@@ -1,9 +1,42 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
+@font-face {
+    font-family: "OpenDyslexic";
+    src: url("fonts/open_dyslexic/OpenDyslexic-Regular.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic";
+    src: url("fonts/open_dyslexic/OpenDyslexic-Bold.otf") format("opentype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic";
+    src: url("fonts/open_dyslexic/OpenDyslexic-Italic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "OpenDyslexic";
+    src: url("fonts/open_dyslexic/OpenDyslexic-BoldItalic.otf") format("opentype");
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+}
+
 :root {
     /* Shared theme tokens keep contrast and component colors consistent across the page. */
     color-scheme: dark;
-    font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+    --font-stack: "Plus Jakarta Sans", Arial, sans-serif;
+    font-family: var(--font-stack);
     color: #eef2ff;
     background: #090d17;
     font-synthesis: none;

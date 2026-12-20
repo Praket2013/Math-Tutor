@@ -290,6 +290,9 @@ async function submitAnswer() {
 document.getElementById("start-question").addEventListener("click", getQuestion);
 document.getElementById("submit-answer").addEventListener("click", submitAnswer);
 document.getElementById("next-question").addEventListener("click", getQuestion);
+document.getElementById("settings").addEventListener("click", () => {
+    window.location.href = "settings.html";
+});
 
 connectToBackend();
 // Refresh the badge independently of the one-time startup subject load.

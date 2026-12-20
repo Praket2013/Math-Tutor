@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d17">
+    <title>Settings</title>
+    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="setting.css?v=9">
+    <script defer src="appearance.js"></script>
+    <script defer src="settings.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a class="navobject" href="index.html">Practice quiz</a>
+            <a class="navobject" href="settings.html" aria-current="page">Settings</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">PERSONALIZE</p>
+                <h1>Settings</h1>
+                <p class="intro">Adjust the colors and fonts used across the tutor.</p>
+            </div>
+        </header>
+
+        <section class="practice-controls settings-controls" aria-label="Color settings">
+            <div class="field-group">
+                <label for="text-color">Color</label>
+                <input id="text-color" type="color" value="#eef2ff">
+            </div>
+            <div class="field-group">
+                <label for="background-color">Background color</label>
+                <input id="background-color" type="color" value="#090d17">
+            </div>
+        </section>
+
+        <section class="practice-controls settings-controls" aria-label="Font settings">
+            <div class="field-group">
+                <label for="main-font">Main font</label>
+                <select id="main-font">
+                    <option value="plus-jakarta-sans">Plus Jakarta Sans</option>
+                    <option value="open-dyslexic">OpenDyslexic</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="secondary-font">Secondary font</label>
+                <select id="secondary-font" aria-describedby="secondary-font-help">
+                    <option value="open-dyslexic">OpenDyslexic</option>
+                    <option value="plus-jakarta-sans">Plus Jakarta Sans</option>
+                </select>
+                <span id="secondary-font-help" class="settings-note">
+                    Used only when the main font cannot load.
+                </span>
+            </div>
+        </section>
+
+        <p id="settings-status" class="settings-note" aria-live="polite"></p>
+    </main>
+</body>
+
+</html>
