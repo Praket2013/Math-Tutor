@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d17">
+    <title>My Progress | Math Tutor</title>
+    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="progress.css?v=1">
+    <script defer src="appearance.js"></script>
+    <script defer src="progress.js?v=1"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a class="navobject" href="index.html">Practice math</a>
+            <a class="navobject" href="test.html">Take A Test</a>
+            <a id="progress" class="navobject" href="progress.html" aria-current="page">My Progress</a>
+            <a class="navobject" href="index.html">Home</a>
+        </nav>
+    </header>
+
+    <main class="container progress-container">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">Your learning journey</p>
+                <h1>My Progress</h1>
+                <p class="intro">Review completed tests and see how your accuracy changes by subject.</p>
+            </div>
+        </header>
+
+        <section id="account-panel" class="content-card" aria-labelledby="account-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">ACCOUNT</p>
+                    <h2 id="account-title">Sign in or create an account</h2>
+                </div>
+            </div>
+            <p class="account-note">
+                Your progress is saved with your account. Use the same account on each device
+                connected to this Math Tutor server.
+            </p>
+            <div class="account-forms">
+                <form id="login-form" class="account-form">
+                    <h3>Sign in</h3>
+                    <label for="login-username">Username</label>
+                    <input id="login-username" name="username" minlength="3" maxlength="32" autocomplete="username" required>
+                    <label for="login-password">Password</label>
+                    <input id="login-password" name="password" type="password" minlength="12" maxlength="256" autocomplete="current-password" required>
+                    <button type="submit">Sign in</button>
+                </form>
+                <form id="register-form" class="account-form">
+                    <h3>Create account</h3>
+                    <label for="register-username">Username</label>
+                    <input id="register-username" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]+" autocomplete="username" required>
+                    <label for="register-password">Password</label>
+                    <input id="register-password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+                    <span class="account-note">Use at least 12 characters. Passwords are stored as salted hashes.</span>
+                    <button type="submit">Create account</button>
+                </form>
+            </div>
+            <p id="account-message" class="progress-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="progress-content" hidden>
+            <div class="account-toolbar">
+                <p>Signed in as <strong id="account-username"></strong></p>
+                <button id="sign-out" class="secondary-button" type="button">Sign out</button>
+            </div>
+            <p id="progress-message" class="progress-message" role="status" aria-live="polite"></p>
+            <div class="progress-summary" aria-label="Overall progress">
+                <article class="summary-card">
+                    <span>Completed tests</span>
+                    <strong id="test-count">0</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Overall accuracy</span>
+                    <strong id="overall-accuracy">0%</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Most recent score</span>
+                    <strong id="latest-score">—</strong>
+                </article>
+            </div>
+
+            <section class="content-card progress-chart-card" aria-labelledby="chart-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">OVER TIME</p>
+                        <h2 id="chart-title">Accuracy by subject</h2>
+                    </div>
+                </div>
+                <p class="chart-description">Each point shows your accuracy for that subject in a completed test.</p>
+                <div id="progress-chart" class="progress-chart"></div>
+                <div id="chart-legend" class="chart-legend" aria-label="Subject legend"></div>
+            </section>
+
+            <section class="content-card history-card" aria-labelledby="history-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">TEST HISTORY</p>
+                        <h2 id="history-title">Completed tests</h2>
+                    </div>
+                </div>
+                <p id="empty-history" class="account-note" hidden>
+                    No tests saved yet. Complete a test to start tracking your progress.
+                </p>
+                <div id="test-history"></div>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

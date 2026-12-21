@@ -1,6 +1,17 @@
+import hashlib
+import hmac
+import json
 import logging
+import os
+import re
+import secrets
+import sqlite3
 
-from fastapi import FastAPI, HTTPException
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -34,13 +45,140 @@ logger = logging.getLogger(__name__)
 # Serve the frontend from the sibling directory while keeping API routes on this app.
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 OLLAMA_MODEL = "gemma4:e2b"
+DATA_DIRECTORY = Path(
+    os.environ.get("MATH_TUTOR_DATA_DIR", str(Path.home() / ".math-tutor"))
+)
+DATABASE_PATH = DATA_DIRECTORY / "math_tutor.sqlite3"
+PASSWORD_HASH_ITERATIONS = 310_000
+SESSION_LIFETIME = timedelta(days=30)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
+    allow_credentials=True
 )
+
+
+@contextmanager
+def connect_database():
+    connection = sqlite3.connect(DATABASE_PATH, timeout=10)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+
+def initialize_database():
+    DATA_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    with connect_database() as connection:
+        connection.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                password_salt BLOB NOT NULL,
+                password_hash BLOB NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS test_results (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                test_key TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                level TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                total INTEGER NOT NULL,
+                completed_at TEXT NOT NULL,
+                analysis TEXT NOT NULL,
+                analysis_error TEXT NOT NULL,
+                review_json TEXT NOT NULL,
+                subject_stats_json TEXT NOT NULL,
+                UNIQUE(user_id, test_key)
+            );
+            CREATE INDEX IF NOT EXISTS test_results_user_completed
+                ON test_results(user_id, completed_at);
+            """
+        )
+
+
+initialize_database()
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def issue_auth_token(user_id: int):
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    created_at = utc_now()
+    expires_at = (datetime.now(timezone.utc) + SESSION_LIFETIME).isoformat(
+        timespec="seconds"
+    )
+    with connect_database() as connection:
+        connection.execute(
+            "DELETE FROM auth_sessions WHERE expires_at <= ?",
+            (created_at,)
+        )
+        connection.execute(
+            """
+            INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (token_hash, user_id, expires_at, created_at)
+        )
+    return token, expires_at
+
+
+def set_auth_cookie(response: Response, request: Request, token: str):
+    response.set_cookie(
+        key="math_tutor_session",
+        value=token,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        path="/"
+    )
+
+
+def require_current_user(request: Request):
+    token = request.cookies.get("math_tutor_session")
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Sign in to access your progress.",
+        )
+
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    with connect_database() as connection:
+        user = connection.execute(
+            """
+            SELECT users.id, users.username, auth_sessions.token_hash
+            FROM auth_sessions
+            JOIN users ON users.id = auth_sessions.user_id
+            WHERE auth_sessions.token_hash = ? AND auth_sessions.expires_at > ?
+            """,
+            (token_hash, utc_now())
+        ).fetchone()
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Your sign-in has expired. Please sign in again."
+        )
+    return dict(user)
 
 
 @app.get("/")
@@ -67,6 +205,119 @@ class TestAnswerRequest(BaseModel):
 
 class TestAnalysisRequest(BaseModel):
     session_ids: list[str]
+
+
+class CredentialsRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/auth/register")
+def register(
+    credentials: CredentialsRequest,
+    request: Request,
+    response: Response
+):
+    username = credentials.username.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,32}", username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username must be 3 to 32 letters, numbers, underscores, or hyphens."
+        )
+    if len(credentials.password) < 12 or len(credentials.password) > 256:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be between 12 and 256 characters."
+        )
+
+    salt = secrets.token_bytes(16)
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        credentials.password.encode("utf-8"),
+        salt,
+        PASSWORD_HASH_ITERATIONS
+    )
+    try:
+        with connect_database() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO users (username, password_salt, password_hash, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (username.lower(), salt, password_hash, utc_now())
+            )
+            user_id = cursor.lastrowid
+    except sqlite3.IntegrityError as error:
+        raise HTTPException(status_code=409, detail="That username is already registered.") from error
+
+    token, expires_at = issue_auth_token(user_id)
+    set_auth_cookie(response, request, token)
+    return {
+        "username": username.lower(),
+        "expires_at": expires_at
+    }
+
+
+@app.post("/api/auth/login")
+def login(
+    credentials: CredentialsRequest,
+    request: Request,
+    response: Response
+):
+    username = credentials.username.strip().lower()
+    if len(username) > 32 or not credentials.password or len(credentials.password) > 256:
+        raise HTTPException(status_code=401, detail="Username or password is incorrect.")
+    with connect_database() as connection:
+        user = connection.execute(
+            """
+            SELECT id, username, password_salt, password_hash
+            FROM users WHERE username = ?
+            """,
+            (username,)
+        ).fetchone()
+
+    salt = user["password_salt"] if user else bytes(16)
+    expected_hash = user["password_hash"] if user else bytes(32)
+    supplied_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        credentials.password.encode("utf-8"),
+        salt,
+        PASSWORD_HASH_ITERATIONS
+    )
+    if user is None or not hmac.compare_digest(supplied_hash, expected_hash):
+        raise HTTPException(status_code=401, detail="Username or password is incorrect.")
+
+    token, expires_at = issue_auth_token(user["id"])
+    set_auth_cookie(response, request, token)
+    return {
+        "username": user["username"],
+        "expires_at": expires_at
+    }
+
+
+@app.get("/api/auth/me")
+def current_account(user: dict[str, Any] = Depends(require_current_user)):
+    return {"username": user["username"]}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    token = request.cookies.get("math_tutor_session")
+    if token:
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        with connect_database() as connection:
+            connection.execute(
+                "DELETE FROM auth_sessions WHERE token_hash = ?",
+                (token_hash,)
+            )
+    response.delete_cookie(
+        key="math_tutor_session",
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        path="/"
+    )
+    return {"logged_out": True}
 
 
 @app.get("/api/subjects")
@@ -133,7 +384,10 @@ def new_question(
 
 
 @app.post("/api/test-answer")
-def submit_test_answer(request: TestAnswerRequest):
+def submit_test_answer(
+    request: TestAnswerRequest,
+    _user: dict[str, Any] = Depends(require_current_user)
+):
     question = active_questions.get(request.session_id)
     if question is None:
         raise HTTPException(status_code=404, detail="Question session not found.")
@@ -153,7 +407,10 @@ def submit_test_answer(request: TestAnswerRequest):
 
 
 @app.post("/api/test-analysis")
-def analyze_test(request: TestAnalysisRequest):
+def analyze_test(
+    request: TestAnalysisRequest,
+    user: dict[str, Any] = Depends(require_current_user)
+):
     if not request.session_ids or len(request.session_ids) > 15:
         raise HTTPException(status_code=400, detail="A test must contain 1 to 15 questions.")
     if len(set(request.session_ids)) != len(request.session_ids):
@@ -174,14 +431,44 @@ def analyze_test(request: TestAnalysisRequest):
             "student_answer": question["test_answer"],
             "correct_answer": question["answer"],
             "solution": question["solution"],
+            "subject": question["subject"],
+            "level": question["level"],
             "correct": check_answer(question["test_answer"], question["answer"])
         }
         for question in questions
     ]
     incorrect = [item for item in review if not item["correct"]]
+    test_key = hashlib.sha256(
+        ",".join(request.session_ids).encode("utf-8")
+    ).hexdigest()
+
+    with connect_database() as connection:
+        saved = connection.execute(
+            """
+            SELECT id, subject, level, score, total, completed_at, analysis,
+                   analysis_error, review_json, subject_stats_json
+            FROM test_results WHERE user_id = ? AND test_key = ?
+            """,
+            (user["id"], test_key)
+        ).fetchone()
+    if saved is not None:
+        return {
+            "record_id": saved["id"],
+            "saved": True,
+            "subject": saved["subject"],
+            "level": saved["level"],
+            "score": saved["score"],
+            "total": saved["total"],
+            "completed_at": saved["completed_at"],
+            "review": json.loads(saved["review_json"]),
+            "subject_stats": json.loads(saved["subject_stats_json"]),
+            "analysis": saved["analysis"],
+            "analysis_error": saved["analysis_error"]
+        }
 
     if not incorrect:
         analysis = "Excellent work—you answered every question correctly. Keep practicing to maintain your progress."
+        analysis_error = ""
     else:
         incorrect_details = "\n\n".join(
             (
@@ -193,47 +480,137 @@ def analyze_test(request: TestAnalysisRequest):
             )
             for index, item in enumerate(incorrect, start=1)
         )
-        response = chat(
-            model=OLLAMA_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a concise, supportive math tutor. Analyze the student's "
-                        "incorrect answers as a group. The answer checker has determined "
-                        "they are incorrect; do not contradict that. Use the supplied "
-                        "correct answers and derivations to identify recurring conceptual "
-                        "misunderstandings or skills to focus on. Do not claim to know "
-                        "unshown work. Give specific, actionable study advice in a short "
-                        "paragraph."
-                    )
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        f"The student got {len(questions) - len(incorrect)} out of "
-                        f"{len(questions)} questions correct. Review these incorrect "
-                        f"responses and identify the main areas to focus on:\n\n"
-                        f"{incorrect_details}"
-                    )
-                }
-            ],
-            think=False,
-            options={"num_predict": 300, "temperature": 0}
-        )
-        analysis = response.message.content.strip()
-        if not analysis:
-            raise HTTPException(
-                status_code=503,
-                detail="The tutor model returned an empty test analysis."
+        try:
+            response = chat(
+                model=OLLAMA_MODEL,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a concise, supportive math tutor. Analyze the student's "
+                            "incorrect answers as a group. The answer checker has determined "
+                            "they are incorrect; do not contradict that. Use the supplied "
+                            "correct answers and derivations to identify recurring conceptual "
+                            "misunderstandings or skills to focus on. Do not claim to know "
+                            "unshown work. Give specific, actionable study advice in a short "
+                            "paragraph."
+                        )
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"The student got {len(questions) - len(incorrect)} out of "
+                            f"{len(questions)} questions correct. Review these incorrect "
+                            f"responses and identify the main areas to focus on:\n\n"
+                            f"{incorrect_details}"
+                        )
+                    }
+                ],
+                think=False,
+                options={"num_predict": 300, "temperature": 0}
             )
+            analysis = response.message.content.strip()
+            analysis_error = ""
+            if not analysis:
+                analysis_error = "The tutor returned an empty analysis."
+        except (HTTPError, ResponseError) as error:
+            logger.warning("Gemma test analysis failed: %s", error)
+            analysis = ""
+            analysis_error = "Personalized AI feedback is unavailable right now."
+
+    subject_counts = {}
+    for item in review:
+        stats = subject_counts.setdefault(
+            item["subject"],
+            {"subject": item["subject"], "correct": 0, "total": 0}
+        )
+        stats["total"] += 1
+        stats["correct"] += int(item["correct"])
+    subject_stats = [
+        {
+            **stats,
+            "percentage": round(stats["correct"] / stats["total"] * 100)
+        }
+        for stats in subject_counts.values()
+    ]
+    subjects_in_test = sorted(subject_counts)
+    levels_in_test = sorted({item["level"] for item in review})
+    subject_label = subjects_in_test[0] if len(subjects_in_test) == 1 else "Mixed subjects"
+    level_label = levels_in_test[0] if len(levels_in_test) == 1 else "Mixed levels"
+    completed_at = utc_now()
+    score = len(questions) - len(incorrect)
+    with connect_database() as connection:
+        cursor = connection.execute(
+            """
+            INSERT INTO test_results (
+                user_id, test_key, subject, level, score, total, completed_at,
+                analysis, analysis_error, review_json, subject_stats_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user["id"],
+                test_key,
+                subject_label,
+                level_label,
+                score,
+                len(questions),
+                completed_at,
+                analysis,
+                analysis_error,
+                json.dumps(review),
+                json.dumps(subject_stats)
+            )
+        )
+        record_id = cursor.lastrowid
 
     return {
-        "score": len(questions) - len(incorrect),
+        "record_id": record_id,
+        "saved": True,
+        "subject": subject_label,
+        "level": level_label,
+        "score": score,
         "total": len(questions),
+        "completed_at": completed_at,
         "review": review,
-        "analysis": analysis
+        "subject_stats": subject_stats,
+        "analysis": analysis,
+        "analysis_error": analysis_error
     }
+
+
+@app.get("/api/progress")
+def get_progress(user: dict[str, Any] = Depends(require_current_user)):
+    with connect_database() as connection:
+        rows = connection.execute(
+            """
+            SELECT id, subject, level, score, total, completed_at, analysis,
+                   analysis_error, review_json, subject_stats_json
+            FROM test_results
+            WHERE user_id = ?
+            ORDER BY completed_at DESC, id DESC
+            """,
+            (user["id"],)
+        ).fetchall()
+
+    tests = [
+        {
+            "id": row["id"],
+            "subject": row["subject"],
+            "level": row["level"],
+            "score": row["score"],
+            "total": row["total"],
+            "completed_at": row["completed_at"],
+            "percentage": round(row["score"] / row["total"] * 100)
+            if row["total"]
+            else 0,
+            "analysis": row["analysis"],
+            "analysis_error": row["analysis_error"],
+            "review": json.loads(row["review_json"]),
+            "subject_stats": json.loads(row["subject_stats_json"])
+        }
+        for row in rows
+    ]
+    return {"username": user["username"], "tests": tests}
 
 
 @app.post("/api/answer")

@@ -16,13 +16,20 @@
 <body>
     <header class="topbar">
         <nav class="primary-nav" aria-label="Main navigation">
-            <a class="navobject" href="index.html">Practice quiz</a>
+            <a class="navobject" href="index.html">Practice math</a>
             <a id="test" class="navobject" href="test.html" aria-current="page">Take A Test</a>
+            <a class="navobject" href="progress.html">My Progress</a>
             <a class="navobject" href="index.html">Home</a>
         </nav>
     </header>
 
     <main class="container test-container">
+        <section id="auth-required" class="content-card" aria-labelledby="auth-required-title" hidden>
+            <h2 id="auth-required-title">Sign in to save your progress</h2>
+            <p class="intro">Create an account or sign in before starting a test so your results can be saved.</p>
+            <a class="secondary-button retake-link" href="progress.html">Go to My Progress</a>
+        </section>
+        <br>
         <header class="page-heading">
             <div>
                 <p class="eyebrow">Test yourself</p>
@@ -33,7 +40,7 @@
             </div>
         </header>
 
-        <section id="setup-panel" class="content-card" aria-labelledby="setup-title">
+        <section id="setup-panel" class="content-card" aria-labelledby="setup-title" hidden>
             <div class="section-heading">
                 <div>
                     <p class="eyebrow">TEST SETTINGS</p>
@@ -103,6 +110,7 @@
                 <h3 id="analysis-title">What to focus on</h3>
                 <p id="test-analysis" aria-live="polite">Reviewing your answers...</p>
             </section>
+            <p id="result-save-status" class="test-message" role="status" aria-live="polite"></p>
             <section id="review-section" class="review-section" aria-labelledby="review-title">
                 <h3 id="review-title">Review your answers</h3>
                 <div id="answer-review"></div>

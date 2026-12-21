@@ -95,6 +95,10 @@
     display: none;
 }
 
+.test-message-error {
+    color: #fecaca;
+}
+
 .test-actions {
     display: flex;
     flex-wrap: wrap;

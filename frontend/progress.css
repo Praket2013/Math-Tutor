@@ -1,0 +1,260 @@
+.progress-container {
+    display: grid;
+    gap: 20px;
+}
+
+.progress-container .page-heading {
+    margin-bottom: 0;
+}
+
+.account-note,
+.chart-description {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.account-forms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.account-form {
+    display: grid;
+    gap: 10px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(8, 14, 25, 0.5);
+}
+
+.account-form h3 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+}
+
+.account-form input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #303d53;
+    border-radius: 10px;
+    color: var(--text);
+    background: #0c1422;
+    font: inherit;
+}
+
+.account-form input:focus-visible {
+    outline: 3px solid rgba(140, 168, 255, 0.55);
+    outline-offset: 3px;
+}
+
+.account-form button {
+    min-height: 44px;
+    margin-top: 6px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--accent-text);
+    background: var(--accent);
+    font-weight: 700;
+}
+
+.account-form button:hover {
+    background: #a4b9ff;
+    transform: translateY(-1px);
+}
+
+.account-form .account-note {
+    margin: 0;
+    font-size: 0.78rem;
+}
+
+.progress-message {
+    min-height: 1.5em;
+    margin: 14px 0 0;
+    color: #fecaca;
+    line-height: 1.5;
+}
+
+.account-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px;
+}
+
+.account-toolbar p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.account-toolbar strong {
+    color: var(--text);
+}
+
+.progress-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.summary-card {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(17, 24, 39, 0.76);
+}
+
+.summary-card span {
+    color: var(--muted);
+    font-size: 0.83rem;
+}
+
+.summary-card strong {
+    font-size: clamp(1.35rem, 3.5vw, 2rem);
+    letter-spacing: -0.04em;
+}
+
+.progress-chart-card,
+.history-card {
+    min-width: 0;
+}
+
+.chart-description {
+    margin: -4px 0 14px;
+    font-size: 0.88rem;
+}
+
+.progress-chart {
+    width: 100%;
+    min-height: 220px;
+    overflow: hidden;
+}
+
+.progress-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.chart-grid-line {
+    stroke: rgba(154, 168, 189, 0.2);
+    stroke-dasharray: 4 5;
+}
+
+.chart-axis-label {
+    fill: var(--muted);
+    font-family: var(--font-stack);
+    font-size: 12px;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-top: 10px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.legend-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.history-card {
+    margin-bottom: 8px;
+}
+
+.history-item {
+    margin-top: 14px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(8, 14, 25, 0.5);
+}
+
+.history-item-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.history-item-heading h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.history-score {
+    color: var(--accent);
+    font-weight: 800;
+}
+
+.history-date,
+.history-meta {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.history-overview {
+    margin: 12px 0;
+    color: #c1ccdd;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.history-error {
+    color: #fecaca;
+}
+
+.history-details {
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+}
+
+.history-details summary {
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.history-answer {
+    margin: 12px 0 0;
+    color: #c1ccdd;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.history-answer strong {
+    color: var(--text);
+}
+
+@media (max-width: 640px) {
+    .account-forms,
+    .progress-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .history-item-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+}

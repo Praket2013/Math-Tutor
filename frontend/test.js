@@ -15,7 +15,7 @@ const isLocalFrontend = ["localhost", "127.0.0.1"].includes(window.location.host
 const API = window.location.port === "8000"
     ? ""
     : isLocalFrontend
-        ? "http://127.0.0.1:8000"
+        ? `${window.location.protocol}//${window.location.hostname}:8000`
         : "";
 
 const setupPanel = document.getElementById("setup-panel");
@@ -34,6 +34,7 @@ const submitButton = document.getElementById("submit-test-answer");
 const continueButton = document.getElementById("continue-test");
 const testAnalysis = document.getElementById("test-analysis");
 const reviewContainer = document.getElementById("answer-review");
+const resultSaveStatus = document.getElementById("result-save-status");
 const diagramUrls = [];
 
 let testLength = 5;
@@ -46,7 +47,14 @@ let testResults = [];
 let currentProblem = "";
 
 async function fetchJson(url, options) {
-    const response = await fetch(API + url, options);
+    const requestOptions = { ...options };
+    const headers = new Headers(requestOptions.headers || {});
+    if (requestOptions.body && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+    }
+    requestOptions.headers = headers;
+    requestOptions.credentials = "include";
+    const response = await fetch(API + url, requestOptions);
     const data = await response.json();
     if (!response.ok) {
         throw new Error(data.detail || `Request failed (${response.status}).`);
@@ -56,6 +64,8 @@ async function fetchJson(url, options) {
 
 async function loadOptions() {
     try {
+        await fetchJson("/api/auth/me");
+        setupPanel.hidden = false;
         const [subjects, levels] = await Promise.all([
             fetchJson("/api/subjects"),
             fetchJson("/api/levels")
@@ -63,6 +73,11 @@ async function loadOptions() {
         appendOptions(document.getElementById("test-subject"), subjects);
         appendOptions(document.getElementById("test-level"), levels);
     } catch (error) {
+        if (error.message.includes("Sign in") || error.message.includes("expired")) {
+            document.getElementById("auth-required").hidden = false;
+            return;
+        }
+        setupPanel.hidden = false;
         setupError.textContent = "Could not load test settings: " + error.message;
         setupError.hidden = false;
         document.getElementById("begin-test").disabled = true;
@@ -241,6 +256,7 @@ async function finishTest() {
     document.getElementById("results-meter-fill").style.width = percent + "%";
     testAnalysis.textContent = "Reviewing your answers with the local Gemma tutor...";
     renderReview(testResults);
+    resultSaveStatus.textContent = "Saving your results to My Progress...";
 
     try {
         const data = await fetchJson("/api/test-analysis", {
@@ -248,13 +264,16 @@ async function finishTest() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ session_ids: testSessionIds })
         });
-        testAnalysis.textContent = data.analysis;
+        testAnalysis.textContent = data.analysis_error || data.analysis;
+        resultSaveStatus.textContent = "Results saved to My Progress.";
+        resultSaveStatus.classList.remove("test-message-error");
         renderReview(data.review);
         await typesetMath(resultsPanel);
     } catch (error) {
-        testAnalysis.textContent =
-            "Your score is saved, but personalized feedback could not be generated: " +
-            error.message;
+        testAnalysis.textContent = "Personalized analysis could not be generated.";
+        resultSaveStatus.textContent =
+            "Results could not be uploaded to My Progress: " + error.message;
+        resultSaveStatus.classList.add("test-message-error");
         renderReview(testResults);
     }
 }
