@@ -60,6 +60,15 @@ class AnswerRequest(BaseModel):
     answer: str
 
 
+class TestAnswerRequest(BaseModel):
+    session_id: str
+    answer: str
+
+
+class TestAnalysisRequest(BaseModel):
+    session_ids: list[str]
+
+
 @app.get("/api/subjects")
 def subjects():
     return get_subjects()
@@ -110,7 +119,8 @@ def new_question(
     # Keep the solution server-side; clients receive only the prompt and session identifier.
     active_questions[session_id] = {
         **question,
-        "answered": False
+        "answered": False,
+        "test_answer": None
     }
 
     return {
@@ -119,6 +129,110 @@ def new_question(
         "problem_segments": problem_segments,
         "level": question["level"],
         "subject": question["subject"]
+    }
+
+
+@app.post("/api/test-answer")
+def submit_test_answer(request: TestAnswerRequest):
+    question = active_questions.get(request.session_id)
+    if question is None:
+        raise HTTPException(status_code=404, detail="Question session not found.")
+    if question["answered"]:
+        raise HTTPException(status_code=400, detail="This question has already been answered.")
+    if not request.answer.strip():
+        raise HTTPException(status_code=400, detail="Enter an answer before submitting.")
+
+    correct = check_answer(request.answer, question["answer"])
+    question["test_answer"] = request.answer
+    question["answered"] = True
+    return {
+        "correct": correct,
+        "correct_answer": question["answer"],
+        "solution": question["solution"]
+    }
+
+
+@app.post("/api/test-analysis")
+def analyze_test(request: TestAnalysisRequest):
+    if not request.session_ids or len(request.session_ids) > 15:
+        raise HTTPException(status_code=400, detail="A test must contain 1 to 15 questions.")
+    if len(set(request.session_ids)) != len(request.session_ids):
+        raise HTTPException(status_code=400, detail="Question sessions must be unique.")
+
+    questions = []
+    for session_id in request.session_ids:
+        question = active_questions.get(session_id)
+        if question is None:
+            raise HTTPException(status_code=404, detail="Question session not found.")
+        if not question["answered"] or question["test_answer"] is None:
+            raise HTTPException(status_code=400, detail="Every test question must be answered.")
+        questions.append(question)
+
+    review = [
+        {
+            "problem": question["problem"],
+            "student_answer": question["test_answer"],
+            "correct_answer": question["answer"],
+            "solution": question["solution"],
+            "correct": check_answer(question["test_answer"], question["answer"])
+        }
+        for question in questions
+    ]
+    incorrect = [item for item in review if not item["correct"]]
+
+    if not incorrect:
+        analysis = "Excellent work—you answered every question correctly. Keep practicing to maintain your progress."
+    else:
+        incorrect_details = "\n\n".join(
+            (
+                f"Question {index}:\n"
+                f"Problem:\n{item['problem']}\n"
+                f"Student's answer:\n{item['student_answer']}\n"
+                f"Correct answer:\n{item['correct_answer']}\n"
+                f"Derivation:\n{item['solution']}"
+            )
+            for index, item in enumerate(incorrect, start=1)
+        )
+        response = chat(
+            model=OLLAMA_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a concise, supportive math tutor. Analyze the student's "
+                        "incorrect answers as a group. The answer checker has determined "
+                        "they are incorrect; do not contradict that. Use the supplied "
+                        "correct answers and derivations to identify recurring conceptual "
+                        "misunderstandings or skills to focus on. Do not claim to know "
+                        "unshown work. Give specific, actionable study advice in a short "
+                        "paragraph."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"The student got {len(questions) - len(incorrect)} out of "
+                        f"{len(questions)} questions correct. Review these incorrect "
+                        f"responses and identify the main areas to focus on:\n\n"
+                        f"{incorrect_details}"
+                    )
+                }
+            ],
+            think=False,
+            options={"num_predict": 300, "temperature": 0}
+        )
+        analysis = response.message.content.strip()
+        if not analysis:
+            raise HTTPException(
+                status_code=503,
+                detail="The tutor model returned an empty test analysis."
+            )
+
+    return {
+        "score": len(questions) - len(incorrect),
+        "total": len(questions),
+        "review": review,
+        "analysis": analysis
     }
 
 

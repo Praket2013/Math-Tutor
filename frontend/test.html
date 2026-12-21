@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d17">
+    <title>Take a Test | Math Tutor</title>
+    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="test.css?v=1">
+    <script defer src="appearance.js"></script>
+    <script defer src="test.js?v=1"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a class="navobject" href="index.html">Practice quiz</a>
+            <a id="test" class="navobject" href="test.html" aria-current="page">Take A Test</a>
+            <a class="navobject" href="index.html">Home</a>
+        </nav>
+    </header>
+
+    <main class="container test-container">
+        <header class="page-heading">
+            <div>
+                <p class="eyebrow">Test yourself</p>
+                <h1 id="page-title">Build your test</h1>
+                <p id="page-intro" class="intro">
+                    Choose what to practice. Your score and personalized feedback will appear when you finish.
+                </p>
+            </div>
+        </header>
+
+        <section id="setup-panel" class="content-card" aria-labelledby="setup-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">TEST SETTINGS</p>
+                    <h2 id="setup-title">Choose your test</h2>
+                </div>
+            </div>
+
+            <form id="test-settings" class="test-settings">
+                <div class="field-group">
+                    <label for="test-subject">Subject</label>
+                    <select id="test-subject">
+                        <option value="">All Subjects</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label for="test-level">Difficulty</label>
+                    <select id="test-level">
+                        <option value="">All Levels</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label for="test-length">Test length</label>
+                    <select id="test-length">
+                        <option value="5">5 questions</option>
+                        <option value="10">10 questions</option>
+                        <option value="15">15 questions</option>
+                    </select>
+                </div>
+                <p id="setup-error" class="test-message" role="alert" hidden></p>
+                <button id="begin-test" type="submit">Begin test</button>
+            </form>
+        </section>
+
+        <section id="question-panel" class="content-card" aria-labelledby="question-title" hidden>
+            <div class="test-progress">
+                <span id="question-counter">Question 1 of 5</span>
+                <span id="score-counter">0 correct</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="progress-fill"></span>
+            </div>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">QUESTION</p>
+                    <h2 id="question-title">Solve the problem</h2>
+                </div>
+            </div>
+            <div id="test-problem" class="test-problem">Loading question...</div>
+            <label class="answer-label" for="test-answer">Your answer</label>
+            <textarea id="test-answer" placeholder="Enter your answer here..." autocomplete="off"></textarea>
+            <p id="question-message" class="test-message" aria-live="polite"></p>
+            <div class="test-actions">
+                <button id="submit-test-answer" type="button">Submit answer</button>
+                <button id="continue-test" class="secondary-button" type="button" hidden>Next question</button>
+            </div>
+        </section>
+
+        <section id="results-panel" class="content-card" aria-labelledby="results-title" hidden>
+            <p class="eyebrow">TEST COMPLETE</p>
+            <h2 id="results-title">Your results</h2>
+            <div class="results-summary">
+                <p id="results-score" class="results-score"></p>
+                <p id="results-percent" class="results-percent"></p>
+            </div>
+            <div class="results-meter" aria-hidden="true"><span id="results-meter-fill"></span></div>
+            <section class="analysis-card" aria-labelledby="analysis-title">
+                <h3 id="analysis-title">What to focus on</h3>
+                <p id="test-analysis" aria-live="polite">Reviewing your answers...</p>
+            </section>
+            <section id="review-section" class="review-section" aria-labelledby="review-title">
+                <h3 id="review-title">Review your answers</h3>
+                <div id="answer-review"></div>
+            </section>
+            <a class="secondary-button retake-link" href="test.html">Build another test</a>
+        </section>
+    </main>
+</body>
+</html>

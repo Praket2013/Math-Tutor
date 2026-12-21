@@ -1,0 +1,308 @@
+window.MathJax = {
+    tex: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true
+    },
+    startup: { typeset: false }
+};
+
+if (window.location.protocol === "file:") {
+    window.location.replace("http://127.0.0.1:8000/test.html");
+}
+
+const isLocalFrontend = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API = window.location.port === "8000"
+    ? ""
+    : isLocalFrontend
+        ? "http://127.0.0.1:8000"
+        : "";
+
+const setupPanel = document.getElementById("setup-panel");
+const questionPanel = document.getElementById("question-panel");
+const resultsPanel = document.getElementById("results-panel");
+const settingsForm = document.getElementById("test-settings");
+const setupError = document.getElementById("setup-error");
+const questionCounter = document.getElementById("question-counter");
+const scoreCounter = document.getElementById("score-counter");
+const progressTrack = document.querySelector(".progress-track");
+const progressFill = document.getElementById("progress-fill");
+const problemElement = document.getElementById("test-problem");
+const answerInput = document.getElementById("test-answer");
+const questionMessage = document.getElementById("question-message");
+const submitButton = document.getElementById("submit-test-answer");
+const continueButton = document.getElementById("continue-test");
+const testAnalysis = document.getElementById("test-analysis");
+const reviewContainer = document.getElementById("answer-review");
+const diagramUrls = [];
+
+let testLength = 5;
+let questionNumber = 0;
+let correctCount = 0;
+let currentSessionId = null;
+let currentAnswerSubmitted = false;
+let testSessionIds = [];
+let testResults = [];
+let currentProblem = "";
+
+async function fetchJson(url, options) {
+    const response = await fetch(API + url, options);
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.detail || `Request failed (${response.status}).`);
+    }
+    return data;
+}
+
+async function loadOptions() {
+    try {
+        const [subjects, levels] = await Promise.all([
+            fetchJson("/api/subjects"),
+            fetchJson("/api/levels")
+        ]);
+        appendOptions(document.getElementById("test-subject"), subjects);
+        appendOptions(document.getElementById("test-level"), levels);
+    } catch (error) {
+        setupError.textContent = "Could not load test settings: " + error.message;
+        setupError.hidden = false;
+        document.getElementById("begin-test").disabled = true;
+    }
+}
+
+function appendOptions(select, values) {
+    values.forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+    });
+}
+
+async function typesetMath(element) {
+    if (!window.MathJax || typeof window.MathJax.typesetPromise !== "function") {
+        return;
+    }
+    await window.MathJax.startup.promise;
+    await window.MathJax.typesetPromise([element]);
+}
+
+function showError(message) {
+    questionMessage.textContent = message;
+    questionMessage.hidden = false;
+}
+
+async function renderProblem(data) {
+    if (window.MathJax && typeof window.MathJax.typesetClear === "function") {
+        window.MathJax.typesetClear([problemElement]);
+    }
+    diagramUrls.forEach(url => URL.revokeObjectURL(url));
+    diagramUrls.length = 0;
+    problemElement.replaceChildren();
+
+    const segments = data.problem_segments || [{ type: "text", text: data.problem }];
+    segments.forEach(segment => {
+        if (segment.type === "text") {
+            const text = document.createElement("span");
+            text.textContent = segment.text;
+            problemElement.appendChild(text);
+        } else if (segment.type === "diagram") {
+            const image = document.createElement("img");
+            const url = URL.createObjectURL(
+                new Blob([segment.svg], { type: "image/svg+xml" })
+            );
+            diagramUrls.push(url);
+            image.className = "problem-diagram";
+            image.alt = "Question diagram";
+            image.src = url;
+            problemElement.appendChild(image);
+        }
+    });
+    await typesetMath(problemElement);
+}
+
+async function loadQuestion() {
+    const params = new URLSearchParams();
+    const subject = document.getElementById("test-subject").value;
+    const level = document.getElementById("test-level").value;
+    if (subject) params.set("subject", subject);
+    if (level) params.set("level", level);
+
+    continueButton.disabled = true;
+    continueButton.textContent = "Loading...";
+    try {
+        const data = await fetchJson("/api/question?" + params.toString());
+        currentSessionId = data.session_id;
+        currentProblem = data.problem;
+        testSessionIds.push(currentSessionId);
+        currentAnswerSubmitted = false;
+        answerInput.value = "";
+        answerInput.disabled = false;
+        submitButton.disabled = false;
+        submitButton.hidden = false;
+        continueButton.hidden = true;
+        questionMessage.textContent = "";
+        questionMessage.hidden = true;
+        questionNumber += 1;
+        questionCounter.textContent = `Question ${questionNumber} of ${testLength}`;
+        scoreCounter.textContent = `${correctCount} correct`;
+        const percentComplete = Math.round(((questionNumber - 1) / testLength) * 100);
+        progressFill.style.width = percentComplete + "%";
+        progressTrack.setAttribute("aria-valuenow", String(percentComplete));
+        await renderProblem(data);
+    } catch (error) {
+        showError("Could not load a question: " + error.message);
+        continueButton.textContent = questionNumber === testLength ? "See results" : "Try next question";
+        continueButton.hidden = false;
+    } finally {
+        continueButton.disabled = false;
+    }
+}
+
+async function beginTest(event) {
+    event.preventDefault();
+    setupError.hidden = true;
+    const button = document.getElementById("begin-test");
+    button.disabled = true;
+    testLength = Number(document.getElementById("test-length").value);
+    questionNumber = 0;
+    correctCount = 0;
+    testSessionIds = [];
+    testResults = [];
+    currentSessionId = null;
+    currentAnswerSubmitted = false;
+    setupPanel.hidden = true;
+    questionPanel.hidden = false;
+    document.getElementById("page-title").textContent = "Your test";
+    document.getElementById("page-intro").textContent =
+        "Answer each question, then review your progress and personalized feedback.";
+    await loadQuestion();
+}
+
+async function submitAnswer() {
+    if (!currentSessionId || currentAnswerSubmitted) return;
+    const answer = answerInput.value.trim();
+    if (!answer) {
+        showError("Enter an answer before continuing.");
+        answerInput.focus();
+        return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Checking...";
+    questionMessage.textContent = "Checking your answer...";
+    questionMessage.hidden = false;
+    try {
+        const data = await fetchJson("/api/test-answer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: currentSessionId, answer })
+        });
+        currentAnswerSubmitted = true;
+        testResults.push({
+            problem: currentProblem,
+            student_answer: answer,
+            correct_answer: data.correct_answer,
+            solution: data.solution,
+            correct: data.correct
+        });
+        if (data.correct) {
+            correctCount += 1;
+            showError("Correct! Continue when you're ready.");
+        } else {
+            showError("Not quite. Your answer will be included in the review at the end.");
+        }
+        answerInput.disabled = true;
+        scoreCounter.textContent = `${correctCount} correct`;
+        const percentComplete = Math.round((questionNumber / testLength) * 100);
+        progressFill.style.width = percentComplete + "%";
+        progressTrack.setAttribute("aria-valuenow", String(percentComplete));
+        submitButton.hidden = true;
+        continueButton.textContent =
+            questionNumber === testLength ? "See results" : "Next question";
+        continueButton.hidden = false;
+    } catch (error) {
+        showError("Could not check your answer: " + error.message);
+        submitButton.disabled = false;
+    } finally {
+        submitButton.textContent = "Submit answer";
+    }
+}
+
+async function finishTest() {
+    questionPanel.hidden = true;
+    resultsPanel.hidden = false;
+    document.getElementById("page-title").textContent = "Test complete";
+    document.getElementById("page-intro").textContent =
+        "Here is your score and a review of the questions to revisit.";
+    const percent = Math.round((correctCount / testLength) * 100);
+    document.getElementById("results-score").textContent =
+        `${correctCount} / ${testLength}`;
+    document.getElementById("results-percent").textContent = `${percent}%`;
+    document.getElementById("results-meter-fill").style.width = percent + "%";
+    testAnalysis.textContent = "Reviewing your answers with the local Gemma tutor...";
+    renderReview(testResults);
+
+    try {
+        const data = await fetchJson("/api/test-analysis", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_ids: testSessionIds })
+        });
+        testAnalysis.textContent = data.analysis;
+        renderReview(data.review);
+        await typesetMath(resultsPanel);
+    } catch (error) {
+        testAnalysis.textContent =
+            "Your score is saved, but personalized feedback could not be generated: " +
+            error.message;
+        renderReview(testResults);
+    }
+}
+
+function appendReviewText(parent, label, value, className) {
+    const paragraph = document.createElement("p");
+    if (className) paragraph.className = className;
+    paragraph.textContent = `${label}: ${value}`;
+    parent.appendChild(paragraph);
+}
+
+function renderReview(items) {
+    reviewContainer.replaceChildren();
+    items.forEach((item, index) => {
+        const card = document.createElement("article");
+        card.className = "review-item " + (item.correct ? "review-correct" : "review-incorrect");
+        const heading = document.createElement("h4");
+        heading.textContent = `Question ${index + 1} · ${item.correct ? "Correct" : "Review"}`;
+        card.appendChild(heading);
+        appendReviewText(card, "Problem", item.problem, "review-problem");
+        appendReviewText(card, "Your answer", item.student_answer);
+        if (!item.correct) {
+            appendReviewText(card, "Correct answer", item.correct_answer);
+            appendReviewText(card, "Derivation", item.solution);
+        }
+        reviewContainer.appendChild(card);
+    });
+}
+
+async function continueTest() {
+    if (!currentAnswerSubmitted) {
+        if (!currentSessionId) {
+            await loadQuestion();
+            return;
+        }
+        showError("Submit your answer before continuing.");
+        return;
+    }
+    if (questionNumber >= testLength) {
+        progressFill.style.width = "100%";
+        progressTrack.setAttribute("aria-valuenow", "100");
+        await finishTest();
+        return;
+    }
+    await loadQuestion();
+}
+
+settingsForm.addEventListener("submit", beginTest);
+submitButton.addEventListener("click", submitAnswer);
+continueButton.addEventListener("click", continueTest);
+loadOptions();
