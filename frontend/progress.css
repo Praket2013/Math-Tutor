@@ -246,6 +246,28 @@
     color: var(--text);
 }
 
+.history-problem {
+    margin-top: 12px;
+    color: #c1ccdd;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.history-problem strong {
+    color: var(--text);
+}
+
+.history-problem .problem-diagram {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 14px auto;
+    padding: 10px;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
 @media (max-width: 640px) {
     .account-forms,
     .progress-summary {
@@ -257,4 +279,19 @@
         flex-direction: column;
         gap: 6px;
     }
+}
+
+.question-help{
+    width: 35px;
+}
+
+#footer{
+    margin-bottom: 0;
+    color: var(--muted);
+}
+#footer-container{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
 }

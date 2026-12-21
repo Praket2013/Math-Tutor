@@ -184,6 +184,21 @@
 
 .review-item .review-problem {
     color: var(--text);
+    line-height: 1.8;
+}
+
+.review-problem .problem-diagram {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 14px auto;
+    padding: 10px;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.review-item .diagram-error {
+    color: #fecaca;
 }
 
 .review-correct {

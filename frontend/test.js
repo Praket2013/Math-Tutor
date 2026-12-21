@@ -36,6 +36,7 @@ const testAnalysis = document.getElementById("test-analysis");
 const reviewContainer = document.getElementById("answer-review");
 const resultSaveStatus = document.getElementById("result-save-status");
 const diagramUrls = [];
+const reviewDiagramUrls = [];
 
 let testLength = 5;
 let questionNumber = 0;
@@ -45,6 +46,7 @@ let currentAnswerSubmitted = false;
 let testSessionIds = [];
 let testResults = [];
 let currentProblem = "";
+let currentProblemSegments = [];
 
 async function fetchJson(url, options) {
     const requestOptions = { ...options };
@@ -148,6 +150,9 @@ async function loadQuestion() {
         const data = await fetchJson("/api/question?" + params.toString());
         currentSessionId = data.session_id;
         currentProblem = data.problem;
+        currentProblemSegments = data.problem_segments || [
+            { type: "text", text: data.problem }
+        ];
         testSessionIds.push(currentSessionId);
         currentAnswerSubmitted = false;
         answerInput.value = "";
@@ -215,6 +220,7 @@ async function submitAnswer() {
         currentAnswerSubmitted = true;
         testResults.push({
             problem: currentProblem,
+            problem_segments: currentProblemSegments,
             student_answer: answer,
             correct_answer: data.correct_answer,
             solution: data.solution,
@@ -255,7 +261,7 @@ async function finishTest() {
     document.getElementById("results-percent").textContent = `${percent}%`;
     document.getElementById("results-meter-fill").style.width = percent + "%";
     testAnalysis.textContent = "Reviewing your answers with the local Gemma tutor...";
-    renderReview(testResults);
+    const initialReviewTypeset = renderReview(testResults);
     resultSaveStatus.textContent = "Saving your results to My Progress...";
 
     try {
@@ -264,17 +270,23 @@ async function finishTest() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ session_ids: testSessionIds })
         });
+        await initialReviewTypeset;
         testAnalysis.textContent = data.analysis_error || data.analysis;
         resultSaveStatus.textContent = "Results saved to My Progress.";
         resultSaveStatus.classList.remove("test-message-error");
-        renderReview(data.review);
-        await typesetMath(resultsPanel);
+        const reviewTypeset = renderReview(data.review);
+        await Promise.all([
+            reviewTypeset,
+            typesetMath(testAnalysis).catch(error => {
+                console.error("Could not format the test analysis.", error);
+            })
+        ]);
     } catch (error) {
+        await initialReviewTypeset;
         testAnalysis.textContent = "Personalized analysis could not be generated.";
         resultSaveStatus.textContent =
             "Results could not be uploaded to My Progress: " + error.message;
         resultSaveStatus.classList.add("test-message-error");
-        renderReview(testResults);
     }
 }
 
@@ -286,6 +298,11 @@ function appendReviewText(parent, label, value, className) {
 }
 
 function renderReview(items) {
+    if (window.MathJax && typeof window.MathJax.typesetClear === "function") {
+        window.MathJax.typesetClear([reviewContainer]);
+    }
+    reviewDiagramUrls.forEach(url => URL.revokeObjectURL(url));
+    reviewDiagramUrls.length = 0;
     reviewContainer.replaceChildren();
     items.forEach((item, index) => {
         const card = document.createElement("article");
@@ -293,13 +310,44 @@ function renderReview(items) {
         const heading = document.createElement("h4");
         heading.textContent = `Question ${index + 1} · ${item.correct ? "Correct" : "Review"}`;
         card.appendChild(heading);
-        appendReviewText(card, "Problem", item.problem, "review-problem");
+        const problem = document.createElement("div");
+        problem.className = "review-problem";
+        const problemLabel = document.createElement("strong");
+        problemLabel.textContent = "Problem:";
+        problem.appendChild(problemLabel);
+        const segments = item.problem_segments || [
+            { type: "text", text: item.problem }
+        ];
+        segments.forEach(segment => {
+            if (segment.type === "text") {
+                const text = document.createElement("span");
+                text.textContent = segment.text;
+                problem.appendChild(text);
+            } else if (segment.type === "diagram") {
+                const image = document.createElement("img");
+                const url = URL.createObjectURL(
+                    new Blob([segment.svg], { type: "image/svg+xml" })
+                );
+                reviewDiagramUrls.push(url);
+                image.className = "problem-diagram";
+                image.alt = "Question diagram";
+                image.src = url;
+                problem.appendChild(image);
+            }
+        });
+        card.appendChild(problem);
+        if (item.diagram_error) {
+            appendReviewText(card, "Diagram status", item.diagram_error, "diagram-error");
+        }
         appendReviewText(card, "Your answer", item.student_answer);
         if (!item.correct) {
             appendReviewText(card, "Correct answer", item.correct_answer);
             appendReviewText(card, "Derivation", item.solution);
         }
         reviewContainer.appendChild(card);
+    });
+    return typesetMath(reviewContainer).catch(error => {
+        console.error("Could not format the question review.", error);
     });
 }
 

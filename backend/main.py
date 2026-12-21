@@ -119,6 +119,33 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def ensure_problem_segments(review):
+    changed = False
+    can_persist = True
+    for item in review:
+        if "problem_segments" in item:
+            continue
+
+        changed = True
+        try:
+            item["problem_segments"] = render_problem(item["problem"])
+        except AsymptoteRenderError as error:
+            logger.warning("Could not render a saved test diagram: %s", error)
+            item["problem_segments"] = [{
+                "type": "text",
+                "text": re.sub(
+                    r"\[asy\].*?\[/asy\]",
+                    "[Diagram could not be rendered.]",
+                    item["problem"],
+                    flags=re.IGNORECASE | re.DOTALL
+                )
+            }]
+            item["diagram_error"] = str(error)
+            can_persist = False
+
+    return changed, can_persist
+
+
 def issue_auth_token(user_id: int):
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
@@ -370,6 +397,7 @@ def new_question(
     # Keep the solution server-side; clients receive only the prompt and session identifier.
     active_questions[session_id] = {
         **question,
+        "problem_segments": problem_segments,
         "answered": False,
         "test_answer": None
     }
@@ -428,6 +456,7 @@ def analyze_test(
     review = [
         {
             "problem": question["problem"],
+            "problem_segments": question["problem_segments"],
             "student_answer": question["test_answer"],
             "correct_answer": question["answer"],
             "solution": question["solution"],
@@ -452,6 +481,14 @@ def analyze_test(
             (user["id"], test_key)
         ).fetchone()
     if saved is not None:
+        saved_review = json.loads(saved["review_json"])
+        review_changed, can_persist_review = ensure_problem_segments(saved_review)
+        if review_changed and can_persist_review:
+            with connect_database() as connection:
+                connection.execute(
+                    "UPDATE test_results SET review_json = ? WHERE id = ?",
+                    (json.dumps(saved_review), saved["id"])
+                )
         return {
             "record_id": saved["id"],
             "saved": True,
@@ -460,7 +497,7 @@ def analyze_test(
             "score": saved["score"],
             "total": saved["total"],
             "completed_at": saved["completed_at"],
-            "review": json.loads(saved["review_json"]),
+            "review": saved_review,
             "subject_stats": json.loads(saved["subject_stats_json"]),
             "analysis": saved["analysis"],
             "analysis_error": saved["analysis_error"]
@@ -592,8 +629,17 @@ def get_progress(user: dict[str, Any] = Depends(require_current_user)):
             (user["id"],)
         ).fetchall()
 
-    tests = [
-        {
+    tests = []
+    for row in rows:
+        review = json.loads(row["review_json"])
+        review_changed, can_persist_review = ensure_problem_segments(review)
+        if review_changed and can_persist_review:
+            with connect_database() as connection:
+                connection.execute(
+                    "UPDATE test_results SET review_json = ? WHERE id = ?",
+                    (json.dumps(review), row["id"])
+                )
+        tests.append({
             "id": row["id"],
             "subject": row["subject"],
             "level": row["level"],
@@ -605,11 +651,9 @@ def get_progress(user: dict[str, Any] = Depends(require_current_user)):
             else 0,
             "analysis": row["analysis"],
             "analysis_error": row["analysis_error"],
-            "review": json.loads(row["review_json"]),
+            "review": review,
             "subject_stats": json.loads(row["subject_stats_json"])
-        }
-        for row in rows
-    ]
+        })
     return {"username": user["username"], "tests": tests}
 
 

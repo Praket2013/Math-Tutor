@@ -25,6 +25,7 @@ const chartElement = document.getElementById("progress-chart");
 const chartLegend = document.getElementById("chart-legend");
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CHART_COLORS = ["#8ca8ff", "#62d39d", "#f7b267", "#e879f9", "#67e8f9", "#f87171"];
+const savedDiagramUrls = [];
 
 async function requestJson(path, options = {}) {
     const headers = new Headers(options.headers || {});
@@ -231,16 +232,48 @@ function drawChart(tests) {
     chartElement.appendChild(svg);
 }
 
-function appendAnswer(parent, label, value) {
+function appendAnswer(parent, label, value, className = "") {
     const paragraph = document.createElement("p");
-    paragraph.className = "history-answer";
+    paragraph.className = "history-answer " + className;
     const strong = document.createElement("strong");
     strong.textContent = label + ": ";
     paragraph.append(strong, document.createTextNode(value || "—"));
     parent.appendChild(paragraph);
 }
 
+function appendProblem(parent, item) {
+    const problem = document.createElement("div");
+    problem.className = "history-problem";
+    const label = document.createElement("strong");
+    label.textContent = "Problem: ";
+    problem.appendChild(label);
+
+    const segments = item.problem_segments || [
+        { type: "text", text: item.problem }
+    ];
+    segments.forEach(segment => {
+        if (segment.type === "text") {
+            const text = document.createElement("span");
+            text.textContent = segment.text;
+            problem.appendChild(text);
+        } else if (segment.type === "diagram") {
+            const image = document.createElement("img");
+            const url = URL.createObjectURL(
+                new Blob([segment.svg], { type: "image/svg+xml" })
+            );
+            savedDiagramUrls.push(url);
+            image.className = "problem-diagram";
+            image.alt = "Question diagram";
+            image.src = url;
+            problem.appendChild(image);
+        }
+    });
+    parent.appendChild(problem);
+}
+
 function renderHistory(tests) {
+    savedDiagramUrls.forEach(url => URL.revokeObjectURL(url));
+    savedDiagramUrls.length = 0;
     testHistory.replaceChildren();
     document.getElementById("empty-history").hidden = tests.length > 0;
     tests.forEach((test, index) => {
@@ -286,7 +319,10 @@ function renderHistory(tests) {
         test.review.forEach((item, questionIndex) => {
             const group = document.createElement("div");
             group.className = "history-review-item";
-            appendAnswer(group, `Question ${questionIndex + 1}`, item.problem);
+            appendProblem(group, item);
+            if (item.diagram_error) {
+                appendAnswer(group, "Diagram status", item.diagram_error, "history-error");
+            }
             appendAnswer(group, "Your answer", item.student_answer);
             if (!item.correct) {
                 appendAnswer(group, "Correct answer", item.correct_answer);

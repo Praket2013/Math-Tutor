@@ -85,7 +85,7 @@
                     <strong id="latest-score">—</strong>
                 </article>
             </div>
-
+                    <br>
             <section class="content-card progress-chart-card" aria-labelledby="chart-title">
                 <div class="section-heading">
                     <div>
@@ -97,7 +97,7 @@
                 <div id="progress-chart" class="progress-chart"></div>
                 <div id="chart-legend" class="chart-legend" aria-label="Subject legend"></div>
             </section>
-
+                    <br>
             <section class="content-card history-card" aria-labelledby="history-title">
                 <div class="section-heading">
                     <div>
@@ -111,6 +111,20 @@
                 <div id="test-history"></div>
             </section>
         </section>
+        <div id="footer-container">
+        <p id = "footer">Learn about how we encrypt your data and keep it secure</p>
+        <div class="question-help">
+                    <button
+                        class="question-mark"
+                        type="button"
+                        aria-label="Question help"
+                        aria-describedby="question-help-tooltip"
+                    >?</button>
+                    <span id="question-help-tooltip" class="question-tooltip" role="tooltip">
+                       <p> Your account info is stored securely on an SQLite database. Your passwords are mixed with a "salt" and are hashed using the SHA-256 algorithm. This means that even if someone gains access to the database, they cannot easily retrieve your original password. We do not store any personal information beyond your username and password hash. Your test results are also stored in the database and are associated with your account. You can delete your account at any time, which will remove all your data from our system.</p>
+                    </span>
+                </div>
+                </div>
     </main>
 </body>
 </html>
