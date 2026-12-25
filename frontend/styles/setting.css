@@ -44,3 +44,49 @@
     background: #a4b9ff;
     transform: translateY(-1px);
 }
+
+.account-data-controls {
+    margin-top: 30px;
+}
+
+.account-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.account-action-buttons button {
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    border-radius: 10px;
+    color: #fecaca;
+    background: rgba(127, 29, 29, 0.2);
+    font: inherit;
+    font-weight: 600;
+}
+
+.account-action-buttons button:hover:not(:disabled) {
+    border-color: #f87171;
+    background: rgba(127, 29, 29, 0.38);
+}
+
+.account-action-buttons button:disabled {
+    opacity: 0.58;
+    cursor: wait;
+}
+
+.account-data-controls a {
+    color: var(--accent);
+}
+
+@media (max-width: 620px) {
+    .settings-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .account-action-buttons {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}

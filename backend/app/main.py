@@ -22,18 +22,18 @@ from pydantic import BaseModel
 
 from uuid import uuid4
 from ollama import Client, ResponseError, chat
-from asymptote import AsymptoteRenderError, render_problem
+from .asymptote import AsymptoteRenderError, render_problem
 
 # The model explains incorrect work; the deterministic checker remains the source of correctness.
 context = """You are a concise math tutor. A deterministic answer checker has already marked the student's answer incorrect; this verdict is authoritative. Never say or imply that the student's answer is correct, right, valid, or equivalent. Compare it with the supplied correct answer and derivation, and explain a likely mistake in 1-3 sentences. The student provided only a final answer, so do not claim to know steps they did not show. If the exact mistake cannot be inferred, say so and suggest one useful thing to recheck."""
 
-from dataset import (
+from .dataset import (
     get_question,
     get_subjects,
     get_levels
 )
 
-from evaluator import (
+from .evaluator import (
     check_answer,
     generate_feedback
 )
@@ -43,7 +43,7 @@ app = FastAPI()
 logger = logging.getLogger(__name__)
 
 # Serve the frontend from the sibling directory while keeping API routes on this app.
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 OLLAMA_MODEL = "gemma4:e2b"
 DATA_DIRECTORY = Path(
     os.environ.get("MATH_TUTOR_DATA_DIR", str(Path.home() / ".math-tutor"))
@@ -210,7 +210,7 @@ def require_current_user(request: Request):
 
 @app.get("/")
 def frontend():
-    index_file = FRONTEND_DIR / "index.html"
+    index_file = FRONTEND_DIR / "pages" / "index.html"
     if not index_file.is_file():
         raise HTTPException(status_code=404, detail="Frontend not found.")
     return FileResponse(index_file)
@@ -251,10 +251,10 @@ def register(
             status_code=400,
             detail="Username must be 3 to 32 letters, numbers, underscores, or hyphens."
         )
-    if len(credentials.password) < 12 or len(credentials.password) > 256:
+    if len(credentials.password) < 6 or len(credentials.password) > 256:
         raise HTTPException(
             status_code=400,
-            detail="Password must be between 12 and 256 characters."
+            detail="Password must be between 6 and 256 characters."
         )
 
     salt = secrets.token_bytes(16)
@@ -292,7 +292,11 @@ def login(
     response: Response
 ):
     username = credentials.username.strip().lower()
-    if len(username) > 32 or not credentials.password or len(credentials.password) > 256:
+    if (
+        len(username) > 32
+        or len(credentials.password) < 6
+        or len(credentials.password) > 256
+    ):
         raise HTTPException(status_code=401, detail="Username or password is incorrect.")
     with connect_database() as connection:
         user = connection.execute(
@@ -345,6 +349,27 @@ def logout(request: Request, response: Response):
         path="/"
     )
     return {"logged_out": True}
+
+
+@app.delete("/api/auth/account")
+def delete_account(
+    request: Request,
+    response: Response,
+    user: dict[str, Any] = Depends(require_current_user)
+):
+    with connect_database() as connection:
+        cursor = connection.execute(
+            "DELETE FROM users WHERE id = ?",
+            (user["id"],)
+        )
+    response.delete_cookie(
+        key="math_tutor_session",
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="lax",
+        path="/"
+    )
+    return {"deleted": cursor.rowcount == 1}
 
 
 @app.get("/api/subjects")
@@ -657,6 +682,16 @@ def get_progress(user: dict[str, Any] = Depends(require_current_user)):
     return {"username": user["username"], "tests": tests}
 
 
+@app.delete("/api/progress")
+def reset_progress(user: dict[str, Any] = Depends(require_current_user)):
+    with connect_database() as connection:
+        cursor = connection.execute(
+            "DELETE FROM test_results WHERE user_id = ?",
+            (user["id"],)
+        )
+    return {"deleted": cursor.rowcount}
+
+
 @app.post("/api/answer")
 def submit_answer(request: AnswerRequest):
     # Resolve the session first to reject stale, unknown, or already-consumed requests.
@@ -725,4 +760,23 @@ def submit_answer(request: AnswerRequest):
     return feedback
 
 
-app.mount("/", StaticFiles(directory=FRONTEND_DIR), name="frontend-assets")
+app.mount(
+    "/styles",
+    StaticFiles(directory=FRONTEND_DIR / "styles"),
+    name="frontend-styles"
+)
+app.mount(
+    "/scripts",
+    StaticFiles(directory=FRONTEND_DIR / "scripts"),
+    name="frontend-scripts"
+)
+app.mount(
+    "/assets",
+    StaticFiles(directory=FRONTEND_DIR / "assets"),
+    name="frontend-assets"
+)
+app.mount(
+    "/",
+    StaticFiles(directory=FRONTEND_DIR / "pages"),
+    name="frontend-pages"
+)

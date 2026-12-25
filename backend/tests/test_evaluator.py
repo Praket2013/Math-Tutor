@@ -1,6 +1,6 @@
 import unittest
 
-from evaluator import check_answer, generate_feedback
+from app.evaluator import check_answer, generate_feedback
 
 
 class CheckAnswerTests(unittest.TestCase):

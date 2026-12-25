@@ -6,10 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090d17">
     <title>Settings</title>
-    <link rel="stylesheet" href="style.css?v=10">
-    <link rel="stylesheet" href="setting.css?v=9">
-    <script defer src="appearance.js"></script>
-    <script defer src="settings.js"></script>
+    <link rel="stylesheet" href="/styles/style.css?v=10">
+    <link rel="stylesheet" href="/styles/setting.css?v=9">
+    <script defer src="/scripts/appearance.js"></script>
+    <script defer src="/scripts/settings.js"></script>
+    <script defer src="/scripts/account-settings.js"></script>
 </head>
 
 <body>
@@ -19,6 +20,7 @@
                     <a id="test" class="navobject" href="test.html">Take A Test</a>
                     <a id="progress" class="navobject" href="progress.html">My Progress</a>
                     <a id="home" class="navobject" href="index.html" type="home">Home</a>
+                    <a class="navobject" href="settings.html" aria-current="page">Settings</a>
         </nav>
     </header>
 
@@ -79,6 +81,33 @@
         </section>
         <button id="resetSettings" type="button">Reset settings</button>
         <p id="settings-status" class="settings-note" aria-live="polite"></p>
+
+        <section class="content-card account-data-controls" aria-labelledby="account-data-title">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">ACCOUNT DATA</p>
+                    <h2 id="account-data-title">Manage saved data</h2>
+                </div>
+            </div>
+            <p id="account-actions-signin" class="account-note" hidden>
+                Sign in on <a href="progress.html">My Progress</a> to manage your account data.
+            </p>
+            <div id="account-actions" hidden>
+                <p class="account-note">
+                    Resetting history keeps your account. Deleting your account removes its saved
+                    test history and signs you out; the username becomes available again.
+                </p>
+                <div class="account-action-buttons">
+                    <button id="reset-progress" class="reset-progress-button" type="button">
+                        Reset test history
+                    </button>
+                    <button id="delete-account" class="delete-account-button" type="button">
+                        Delete account
+                    </button>
+                </div>
+            </div>
+            <p id="account-actions-status" class="settings-note" role="status" aria-live="polite"></p>
+        </section>
     </main>
 </body>
 

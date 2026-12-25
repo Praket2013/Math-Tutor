@@ -4,14 +4,14 @@ import shutil
 from pathlib import Path
 from unittest.mock import patch
 
-from asymptote import render_asymptote, render_problem
+from app.asymptote import render_asymptote, render_problem
 
 
 class RenderProblemTests(unittest.TestCase):
     def test_keeps_text_and_renders_diagram_blocks_in_order(self):
         problem = "Before [asy]draw((0,0)--(1,1));[/asy] after."
 
-        with patch("asymptote.render_asymptote", return_value="<svg></svg>") as render:
+        with patch("app.asymptote.render_asymptote", return_value="<svg></svg>") as render:
             segments = render_problem(problem)
 
         self.assertEqual(
