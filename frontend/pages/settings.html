@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="/styles/setting.css?v=9">
     <script defer src="/scripts/appearance.js"></script>
     <script defer src="/scripts/settings.js"></script>
-    <script defer src="/scripts/account-settings.js"></script>
+    <script defer src="/scripts/account-settings.js?v=2"></script>
 </head>
 
 <body>
@@ -92,16 +92,16 @@
             <p id="account-actions-signin" class="account-note" hidden>
                 Sign in on <a href="progress.html">My Progress</a> to manage your account data.
             </p>
-            <div id="account-actions" hidden>
+            <div id="account-actions">
                 <p class="account-note">
                     Resetting history keeps your account. Deleting your account removes its saved
                     test history and signs you out; the username becomes available again.
                 </p>
                 <div class="account-action-buttons">
-                    <button id="reset-progress" class="reset-progress-button" type="button">
+                    <button id="reset-progress" class="reset-progress-button" type="button" disabled>
                         Reset test history
                     </button>
-                    <button id="delete-account" class="delete-account-button" type="button">
+                    <button id="delete-account" class="delete-account-button" type="button" disabled>
                         Delete account
                     </button>
                 </div>

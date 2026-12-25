@@ -8,7 +8,6 @@ const API = window.location.port === "8000"
     : isLocalFrontend
         ? `${window.location.protocol}//${window.location.hostname}:8000`
         : "";
-const actions = document.getElementById("account-actions");
 const signinNotice = document.getElementById("account-actions-signin");
 const statusMessage = document.getElementById("account-actions-status");
 const resetButton = document.getElementById("reset-progress");
@@ -38,10 +37,13 @@ async function loadAccountActions() {
     try {
         const account = await requestJson("/api/auth/me");
         currentUsername = account.username;
-        actions.hidden = false;
+        signinNotice.hidden = true;
+        resetButton.disabled = false;
+        deleteButton.disabled = false;
     } catch (error) {
         if (error.status === 401) {
             signinNotice.hidden = false;
+            showStatus("Sign in on My Progress to use these account controls.", true);
             return;
         }
         showStatus(`Could not load account settings: ${error.message}`, true);
@@ -49,6 +51,11 @@ async function loadAccountActions() {
 }
 
 resetButton.addEventListener("click", async () => {
+    if (!currentUsername) {
+        showStatus("Sign in on My Progress to reset your test history.", true);
+        return;
+    }
+
     if (!window.confirm(
         "Permanently delete all test results and history for this account? Your account will remain."
     )) {
@@ -70,6 +77,11 @@ resetButton.addEventListener("click", async () => {
 });
 
 deleteButton.addEventListener("click", async () => {
+    if (!currentUsername) {
+        showStatus("Sign in on My Progress to delete your account.", true);
+        return;
+    }
+
     if (!window.confirm(
         `Permanently delete the account "${currentUsername}" and all of its saved data?`
     )) {
