@@ -123,6 +123,46 @@
     min-width: 0;
 }
 
+.skill-focus-card {
+    min-width: 0;
+}
+
+.skill-recommendations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+}
+
+.skill-recommendation {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(8, 14, 25, 0.5);
+}
+
+.skill-recommendation h3,
+.skill-recommendation-score {
+    margin: 0;
+}
+
+.skill-recommendation h3 {
+    font-size: 1rem;
+}
+
+.skill-recommendation-score {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.skill-check-link {
+    justify-self: start;
+    margin-top: 2px;
+    text-decoration: none;
+}
+
 .chart-description {
     margin: -4px 0 14px;
     font-size: 0.88rem;

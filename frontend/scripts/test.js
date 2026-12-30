@@ -37,6 +37,9 @@ const reviewContainer = document.getElementById("answer-review");
 const resultSaveStatus = document.getElementById("result-save-status");
 const diagramUrls = [];
 const reviewDiagramUrls = [];
+const queryParams = new URLSearchParams(window.location.search);
+const isSkillCheck = queryParams.get("mode") === "skill-check";
+const skillCheckSubject = queryParams.get("subject");
 
 let testLength = 5;
 let questionNumber = 0;
@@ -74,6 +77,26 @@ async function loadOptions() {
         ]);
         appendOptions(document.getElementById("test-subject"), subjects);
         appendOptions(document.getElementById("test-level"), levels);
+        if (isSkillCheck) {
+            const subjectSelect = document.getElementById("test-subject");
+            const lengthSelect = document.getElementById("test-length");
+            const beginButton = document.getElementById("begin-test");
+            if (!skillCheckSubject || !subjects.includes(skillCheckSubject)) {
+                setupError.textContent = "This skill check subject is unavailable.";
+                setupError.hidden = false;
+                beginButton.disabled = true;
+                return;
+            }
+            subjectSelect.value = skillCheckSubject;
+            subjectSelect.disabled = true;
+            lengthSelect.value = "5";
+            lengthSelect.disabled = true;
+            document.getElementById("setup-title").textContent = "Targeted skill check";
+            document.getElementById("page-title").textContent = "Start a skill check";
+            document.getElementById("page-intro").textContent =
+                `Answer five ${skillCheckSubject} questions, then review your results and next steps.`;
+            beginButton.textContent = "Start skill check";
+        }
     } catch (error) {
         if (error.message.includes("Sign in") || error.message.includes("expired")) {
             document.getElementById("auth-required").hidden = false;
@@ -183,7 +206,7 @@ async function beginTest(event) {
     setupError.hidden = true;
     const button = document.getElementById("begin-test");
     button.disabled = true;
-    testLength = Number(document.getElementById("test-length").value);
+    testLength = isSkillCheck ? 5 : Number(document.getElementById("test-length").value);
     questionNumber = 0;
     correctCount = 0;
     testSessionIds = [];
@@ -192,9 +215,12 @@ async function beginTest(event) {
     currentAnswerSubmitted = false;
     setupPanel.hidden = true;
     questionPanel.hidden = false;
-    document.getElementById("page-title").textContent = "Your test";
-    document.getElementById("page-intro").textContent =
-        "Answer each question, then review your progress and personalized feedback.";
+    document.getElementById("page-title").textContent = isSkillCheck
+        ? `${skillCheckSubject} skill check`
+        : "Your test";
+    document.getElementById("page-intro").textContent = isSkillCheck
+        ? "Answer five focused questions, then review your results and personalized feedback."
+        : "Answer each question, then review your progress and personalized feedback.";
     await loadQuestion();
 }
 
@@ -224,6 +250,8 @@ async function submitAnswer() {
             student_answer: answer,
             correct_answer: data.correct_answer,
             solution: data.solution,
+            solution_segments: data.solution_segments,
+            solution_diagram_error: data.solution_diagram_error,
             correct: data.correct
         });
         if (data.correct) {
@@ -252,9 +280,17 @@ async function submitAnswer() {
 async function finishTest() {
     questionPanel.hidden = true;
     resultsPanel.hidden = false;
-    document.getElementById("page-title").textContent = "Test complete";
+    document.getElementById("page-title").textContent = isSkillCheck
+        ? "Skill check complete"
+        : "Test complete";
     document.getElementById("page-intro").textContent =
         "Here is your score and a review of the questions to revisit.";
+    document.getElementById("results-title").textContent = isSkillCheck
+        ? "Skill check complete"
+        : "Your results";
+    document.getElementById("results-eyebrow").textContent = isSkillCheck
+        ? "SKILL CHECK COMPLETE"
+        : "TEST COMPLETE";
     const percent = Math.round((correctCount / testLength) * 100);
     document.getElementById("results-score").textContent =
         `${correctCount} / ${testLength}`;
@@ -297,6 +333,36 @@ function appendReviewText(parent, label, value, className) {
     parent.appendChild(paragraph);
 }
 
+function appendReviewSegments(parent, labelText, segments, fallbackText, diagramAlt) {
+    const section = document.createElement("div");
+    section.className = "review-problem";
+    const label = document.createElement("strong");
+    label.textContent = labelText;
+    section.appendChild(label);
+
+    const content = segments && segments.length
+        ? segments
+        : [{ type: "text", text: fallbackText }];
+    content.forEach(segment => {
+        if (segment.type === "text") {
+            const text = document.createElement("span");
+            text.textContent = segment.text;
+            section.appendChild(text);
+        } else if (segment.type === "diagram") {
+            const image = document.createElement("img");
+            const url = URL.createObjectURL(
+                new Blob([segment.svg], { type: "image/svg+xml" })
+            );
+            reviewDiagramUrls.push(url);
+            image.className = "problem-diagram";
+            image.alt = diagramAlt;
+            image.src = url;
+            section.appendChild(image);
+        }
+    });
+    parent.appendChild(section);
+}
+
 function renderReview(items) {
     if (window.MathJax && typeof window.MathJax.typesetClear === "function") {
         window.MathJax.typesetClear([reviewContainer]);
@@ -310,39 +376,34 @@ function renderReview(items) {
         const heading = document.createElement("h4");
         heading.textContent = `Question ${index + 1} · ${item.correct ? "Correct" : "Review"}`;
         card.appendChild(heading);
-        const problem = document.createElement("div");
-        problem.className = "review-problem";
-        const problemLabel = document.createElement("strong");
-        problemLabel.textContent = "Problem:";
-        problem.appendChild(problemLabel);
-        const segments = item.problem_segments || [
-            { type: "text", text: item.problem }
-        ];
-        segments.forEach(segment => {
-            if (segment.type === "text") {
-                const text = document.createElement("span");
-                text.textContent = segment.text;
-                problem.appendChild(text);
-            } else if (segment.type === "diagram") {
-                const image = document.createElement("img");
-                const url = URL.createObjectURL(
-                    new Blob([segment.svg], { type: "image/svg+xml" })
-                );
-                reviewDiagramUrls.push(url);
-                image.className = "problem-diagram";
-                image.alt = "Question diagram";
-                image.src = url;
-                problem.appendChild(image);
-            }
-        });
-        card.appendChild(problem);
+        appendReviewSegments(
+            card,
+            "Problem: ",
+            item.problem_segments,
+            item.problem,
+            "Question diagram"
+        );
         if (item.diagram_error) {
             appendReviewText(card, "Diagram status", item.diagram_error, "diagram-error");
         }
         appendReviewText(card, "Your answer", item.student_answer);
         if (!item.correct) {
             appendReviewText(card, "Correct answer", item.correct_answer);
-            appendReviewText(card, "Derivation", item.solution);
+            if (item.solution_diagram_error) {
+                appendReviewText(
+                    card,
+                    "Solution diagram status",
+                    item.solution_diagram_error,
+                    "diagram-error"
+                );
+            }
+            appendReviewSegments(
+                card,
+                "Derivation: ",
+                item.solution_segments,
+                item.solution,
+                "Solution diagram"
+            );
         }
         reviewContainer.appendChild(card);
     });

@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#090d17">
     <title>Take a Test | Math Tutor</title>
     <link rel="stylesheet" href="/styles/style.css?v=10">
-    <link rel="stylesheet" href="/styles/test.css?v=1">
+    <link rel="stylesheet" href="/styles/test.css?v=2">
     <script defer src="/scripts/appearance.js"></script>
-    <script defer src="/scripts/test.js?v=1"></script>
+    <script defer src="/scripts/test.js?v=3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
 
@@ -106,7 +106,7 @@
         </section>
 
         <section id="results-panel" class="content-card" aria-labelledby="results-title" hidden>
-            <p class="eyebrow">TEST COMPLETE</p>
+            <p id="results-eyebrow" class="eyebrow">TEST COMPLETE</p>
             <h2 id="results-title">Your results</h2>
             <div class="results-summary">
                 <p id="results-score" class="results-score"></p>
@@ -123,6 +123,7 @@
                 <div id="answer-review"></div>
             </section>
             <a class="secondary-button retake-link" href="test.html">Build another test</a>
+            <a class="secondary-button retake-link" href="progress.html">View updated recommendations</a>
         </section>
     </main>
 </body>

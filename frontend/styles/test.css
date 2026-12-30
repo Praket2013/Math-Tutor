@@ -26,6 +26,11 @@
     transform: translateY(-1px);
 }
 
+.test-settings select:disabled {
+    cursor: not-allowed;
+    opacity: 0.72;
+}
+
 .test-progress {
     display: flex;
     justify-content: space-between;

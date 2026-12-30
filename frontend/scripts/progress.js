@@ -23,6 +23,7 @@ const accountMessage = document.getElementById("account-message");
 const testHistory = document.getElementById("test-history");
 const chartElement = document.getElementById("progress-chart");
 const chartLegend = document.getElementById("chart-legend");
+const skillRecommendations = document.getElementById("skill-recommendations");
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CHART_COLORS = ["#8ca8ff", "#62d39d", "#f7b267", "#e879f9", "#67e8f9", "#f87171"];
 const savedDiagramUrls = [];
@@ -242,20 +243,30 @@ function appendAnswer(parent, label, value, className = "") {
 }
 
 function appendProblem(parent, item) {
-    const problem = document.createElement("div");
-    problem.className = "history-problem";
-    const label = document.createElement("strong");
-    label.textContent = "Problem: ";
-    problem.appendChild(label);
+    appendSegmentedContent(
+        parent,
+        "Problem: ",
+        item.problem_segments,
+        item.problem,
+        "Question diagram"
+    );
+}
 
-    const segments = item.problem_segments || [
-        { type: "text", text: item.problem }
-    ];
-    segments.forEach(segment => {
+function appendSegmentedContent(parent, labelText, segments, fallbackText, diagramAlt) {
+    const content = document.createElement("div");
+    content.className = "history-problem";
+    const label = document.createElement("strong");
+    label.textContent = labelText;
+    content.appendChild(label);
+
+    const items = segments && segments.length
+        ? segments
+        : [{ type: "text", text: fallbackText }];
+    items.forEach(segment => {
         if (segment.type === "text") {
             const text = document.createElement("span");
             text.textContent = segment.text;
-            problem.appendChild(text);
+            content.appendChild(text);
         } else if (segment.type === "diagram") {
             const image = document.createElement("img");
             const url = URL.createObjectURL(
@@ -263,12 +274,12 @@ function appendProblem(parent, item) {
             );
             savedDiagramUrls.push(url);
             image.className = "problem-diagram";
-            image.alt = "Question diagram";
+            image.alt = diagramAlt;
             image.src = url;
-            problem.appendChild(image);
+            content.appendChild(image);
         }
     });
-    parent.appendChild(problem);
+    parent.appendChild(content);
 }
 
 function renderHistory(tests) {
@@ -326,7 +337,21 @@ function renderHistory(tests) {
             appendAnswer(group, "Your answer", item.student_answer);
             if (!item.correct) {
                 appendAnswer(group, "Correct answer", item.correct_answer);
-                appendAnswer(group, "Derivation", item.solution);
+                if (item.solution_diagram_error) {
+                    appendAnswer(
+                        group,
+                        "Solution diagram status",
+                        item.solution_diagram_error,
+                        "history-error"
+                    );
+                }
+                appendSegmentedContent(
+                    group,
+                    "Derivation: ",
+                    item.solution_segments,
+                    item.solution,
+                    "Solution diagram"
+                );
             }
             details.appendChild(group);
         });
@@ -345,6 +370,7 @@ function renderProgress(tests) {
     document.getElementById("latest-score").textContent = tests.length
         ? `${tests[0].score}/${tests[0].total}`
         : "—";
+    renderSkillRecommendations(tests);
     drawChart(tests);
     renderHistory(tests);
     if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
@@ -352,6 +378,72 @@ function renderProgress(tests) {
             .then(() => window.MathJax.typesetPromise([testHistory]))
             .catch(error => console.error("Could not format the saved math review.", error));
     }
+}
+
+function renderSkillRecommendations(tests) {
+    const subjectTotals = new Map();
+    tests.forEach(test => {
+        (test.subject_stats || []).forEach(stat => {
+            if (
+                !stat.subject ||
+                !Number.isFinite(stat.correct) ||
+                !Number.isFinite(stat.total) ||
+                stat.total <= 0
+            ) {
+                return;
+            }
+            const total = subjectTotals.get(stat.subject) || { correct: 0, total: 0 };
+            total.correct += stat.correct;
+            total.total += stat.total;
+            subjectTotals.set(stat.subject, total);
+        });
+    });
+
+    const rankedSubjects = [...subjectTotals.entries()]
+        .map(([subject, total]) => ({
+            subject,
+            ...total,
+            percentage: Math.round(total.correct / total.total * 100)
+        }))
+        .sort((left, right) =>
+            left.percentage - right.percentage ||
+            right.total - left.total ||
+            left.subject.localeCompare(right.subject)
+        )
+        .slice(0, 3);
+
+    skillRecommendations.replaceChildren();
+    if (rankedSubjects.length === 0) {
+        const note = document.createElement("p");
+        note.className = "account-note";
+        note.textContent = "Complete a test to get a personalized skill check recommendation.";
+        const link = document.createElement("a");
+        link.className = "secondary-button skill-check-link";
+        link.href = "test.html";
+        link.textContent = "Start a test";
+        skillRecommendations.append(note, link);
+        return;
+    }
+
+    rankedSubjects.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "skill-recommendation";
+        const heading = document.createElement("h3");
+        heading.textContent = item.subject;
+        const score = document.createElement("p");
+        score.className = "skill-recommendation-score";
+        score.textContent = `${item.percentage}% accuracy · ${item.correct}/${item.total} correct`;
+        const link = document.createElement("a");
+        link.className = "secondary-button skill-check-link";
+        const params = new URLSearchParams({
+            mode: "skill-check",
+            subject: item.subject
+        });
+        link.href = `test.html?${params.toString()}`;
+        link.textContent = "Start 5-question skill check";
+        card.append(heading, score, link);
+        skillRecommendations.appendChild(card);
+    });
 }
 
 document.getElementById("login-form").addEventListener("submit", event =>

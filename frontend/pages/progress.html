@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#090d17">
     <title>My Progress | Math Tutor</title>
     <link rel="stylesheet" href="/styles/style.css?v=10">
-    <link rel="stylesheet" href="/styles/progress.css?v=1">
+    <link rel="stylesheet" href="/styles/progress.css?v=2">
     <script defer src="/scripts/appearance.js"></script>
-    <script defer src="/scripts/progress.js?v=1"></script>
+    <script defer src="/scripts/progress.js?v=3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
 
@@ -92,7 +92,19 @@
                     <strong id="latest-score">—</strong>
                 </article>
             </div>
-                    <br>
+            <section class="content-card skill-focus-card" aria-labelledby="skill-focus-title">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">PERSONALIZED PRACTICE</p>
+                        <h2 id="skill-focus-title">Where to focus next</h2>
+                    </div>
+                </div>
+                <p class="chart-description">
+                    Recommendations use your saved answers to find subjects that could use more practice.
+                    Each skill check has five questions, followed by a review of your results.
+                </p>
+                <div id="skill-recommendations" class="skill-recommendations" aria-live="polite"></div>
+            </section>
             <section class="content-card progress-chart-card" aria-labelledby="chart-title">
                 <div class="section-heading">
                     <div>
@@ -104,7 +116,6 @@
                 <div id="progress-chart" class="progress-chart"></div>
                 <div id="chart-legend" class="chart-legend" aria-label="Subject legend"></div>
             </section>
-                    <br>
             <section class="content-card history-card" aria-labelledby="history-title">
                 <div class="section-heading">
                     <div>

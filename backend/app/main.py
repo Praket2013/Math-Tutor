@@ -119,29 +119,37 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def ensure_problem_segments(review):
+def ensure_review_segments(review):
     changed = False
     can_persist = True
     for item in review:
-        if "problem_segments" in item:
-            continue
+        for source_key, segments_key, error_key in (
+            ("problem", "problem_segments", "diagram_error"),
+            ("solution", "solution_segments", "solution_diagram_error")
+        ):
+            if segments_key in item or source_key not in item:
+                continue
 
-        changed = True
-        try:
-            item["problem_segments"] = render_problem(item["problem"])
-        except AsymptoteRenderError as error:
-            logger.warning("Could not render a saved test diagram: %s", error)
-            item["problem_segments"] = [{
-                "type": "text",
-                "text": re.sub(
-                    r"\[asy\].*?\[/asy\]",
-                    "[Diagram could not be rendered.]",
-                    item["problem"],
-                    flags=re.IGNORECASE | re.DOTALL
+            changed = True
+            try:
+                item[segments_key] = render_problem(item[source_key])
+            except AsymptoteRenderError as error:
+                logger.warning(
+                    "Could not render a saved test %s diagram: %s",
+                    source_key,
+                    error
                 )
-            }]
-            item["diagram_error"] = str(error)
-            can_persist = False
+                item[segments_key] = [{
+                    "type": "text",
+                    "text": re.sub(
+                        r"\[asy\].*?\[/asy\]",
+                        "[Diagram could not be rendered.]",
+                        item[source_key],
+                        flags=re.IGNORECASE | re.DOTALL
+                    )
+                }]
+                item[error_key] = str(error)
+                can_persist = False
 
     return changed, can_persist
 
@@ -452,10 +460,13 @@ def submit_test_answer(
     correct = check_answer(request.answer, question["answer"])
     question["test_answer"] = request.answer
     question["answered"] = True
+    ensure_review_segments([question])
     return {
         "correct": correct,
         "correct_answer": question["answer"],
-        "solution": question["solution"]
+        "solution": question["solution"],
+        "solution_segments": question["solution_segments"],
+        "solution_diagram_error": question.get("solution_diagram_error")
     }
 
 
@@ -485,6 +496,8 @@ def analyze_test(
             "student_answer": question["test_answer"],
             "correct_answer": question["answer"],
             "solution": question["solution"],
+            "solution_segments": question["solution_segments"],
+            "solution_diagram_error": question.get("solution_diagram_error"),
             "subject": question["subject"],
             "level": question["level"],
             "correct": check_answer(question["test_answer"], question["answer"])
@@ -507,7 +520,7 @@ def analyze_test(
         ).fetchone()
     if saved is not None:
         saved_review = json.loads(saved["review_json"])
-        review_changed, can_persist_review = ensure_problem_segments(saved_review)
+        review_changed, can_persist_review = ensure_review_segments(saved_review)
         if review_changed and can_persist_review:
             with connect_database() as connection:
                 connection.execute(
@@ -536,7 +549,7 @@ def analyze_test(
             (
                 f"Question {index}:\n"
                 f"Problem:\n{item['problem']}\n"
-                f"Student's answer:\n{item['student_answer']}\n"
+                f"Your answer:\n{item['student_answer']}\n"
                 f"Correct answer:\n{item['correct_answer']}\n"
                 f"Derivation:\n{item['solution']}"
             )
@@ -549,9 +562,12 @@ def analyze_test(
                     {
                         "role": "system",
                         "content": (
-                            "You are a concise, supportive math tutor. Analyze the student's "
-                            "incorrect answers as a group. The answer checker has determined "
-                            "they are incorrect; do not contradict that. Use the supplied "
+                            "You are a concise, supportive math tutor. Analyze the incorrect "
+                            "answers as a group and address the learner directly in "
+                            "second person using 'you' and 'your.' Do not use third-person "
+                            "phrasing such as 'the student,' 'he,' 'she,' 'they,' 'them,' or "
+                            "'their' in the overview. The answer checker has determined the "
+                            "answers are incorrect; do not contradict that. Use the supplied "
                             "correct answers and derivations to identify recurring conceptual "
                             "misunderstandings or skills to focus on. Do not claim to know "
                             "unshown work. Give specific, actionable study advice in a short "
@@ -561,9 +577,9 @@ def analyze_test(
                     {
                         "role": "user",
                         "content": (
-                            f"The student got {len(questions) - len(incorrect)} out of "
-                            f"{len(questions)} questions correct. Review these incorrect "
-                            f"responses and identify the main areas to focus on:\n\n"
+                            f"You got {len(questions) - len(incorrect)} out of "
+                            f"{len(questions)} questions correct. Review my incorrect "
+                            f"responses and identify the main areas for me to focus on:\n\n"
                             f"{incorrect_details}"
                         )
                     }
@@ -657,7 +673,7 @@ def get_progress(user: dict[str, Any] = Depends(require_current_user)):
     tests = []
     for row in rows:
         review = json.loads(row["review_json"])
-        review_changed, can_persist_review = ensure_problem_segments(review)
+        review_changed, can_persist_review = ensure_review_segments(review)
         if review_changed and can_persist_review:
             with connect_database() as connection:
                 connection.execute(
